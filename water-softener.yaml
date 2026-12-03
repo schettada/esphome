@@ -11,8 +11,10 @@ substitutions:
   sensor_height: 0.88
 
 packages:
-  esp32: github://schettada/esphome/esp32-s3.yaml
+  common: github://schettada/esphome/common.yaml
+  sensors: github://schettada/esphome/sensors.yaml
   lights: github://schettada/esphome/lights.yaml
+  buttons: github://schettada/esphome/buttons.yaml
 #  vl53l0x: github://schettada/esphome/vl53l0x.yaml
   ble_proxy: github://schettada/esphome/ble-proxy.yaml
 
@@ -26,6 +28,11 @@ esphome:
       - delay: 5s
       - component.update: ultrasonic_range
 
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
 wifi:
   power_save_mode: none
   reboot_timeout: 15min
@@ -35,12 +42,6 @@ api:
   reboot_timeout: 0s
   encryption:
     key: !secret water_softener__encryption_key
-
-button:
-  - platform: safe_mode
-    name: "${device_friendly_name} Safe Mode"
-  - platform: restart
-    name: "${device_friendly_name} Restart"
 
 # Example configuration entry
 sensor:

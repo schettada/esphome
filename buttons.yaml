@@ -6,3 +6,7 @@ button:
   - platform: restart
     name: Restart
     id: esp32_restart
+
+  - platform: safe_mode
+    name: Safe Mode
+    id: esp32_safe_mode
