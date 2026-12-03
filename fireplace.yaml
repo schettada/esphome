@@ -1,0 +1,35 @@
+substitutions:
+  device_name: fireplace
+  device_friendly_name: Fireplace
+  device_id: fireplace
+  device_sampling_time: 30s
+  relay_gpio: GPIO0
+
+packages:
+  common: github://schettada/esphome/common.yaml
+  sensors: github://schettada/esphome/sensors.yaml
+  buttons: github://schettada/esphome/buttons.yaml
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${device_friendly_name}
+  name_add_mac_suffix: false
+
+esp8266:
+  board: esp01_1m
+
+api:
+  encryption:
+    key: !secret fireplace__encryption_key
+
+# Example configuration entry
+switch:
+  - platform: gpio
+    pin: ${relay_gpio}
+    restore_mode: ALWAYS_OFF
+    name: "Fireplace"
+    id: ${device_id}_relay
+    icon: "mdi:fireplace"
+    on_turn_on:
+      - delay: 1h
+      - switch.turn_off: ${device_id}_relay
