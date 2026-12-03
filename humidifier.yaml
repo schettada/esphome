@@ -1,0 +1,130 @@
+# Humidifier-specific logic. Requires substitutions from the parent config:
+# device_friendly_name, device_id, relay_gpio, blower_gpio, outdoor_entity
+sensor:
+  - platform: sht4x
+    temperature:
+      name: ${device_friendly_name} Duct Temp
+      id: ${device_id}_duct_temp
+    humidity:
+      name: "${device_friendly_name} Duct RH"
+      id: ${device_id}_duct_rh
+  - platform: homeassistant
+    name: "${device_friendly_name} Outdoor Temp"
+    id: ${device_id}_outdoor
+    entity_id: ${outdoor_entity}
+    attribute: temperature
+    unit_of_measurement: "°F"
+    on_value:
+      then:
+        - component.update: ${device_id}_active_target
+  - platform: template
+    name: "${device_friendly_name} Auto Target"
+    id: ${device_id}_auto_target
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    lambda: |-
+      float t = id(${device_id}_outdoor).state;
+      if (isnan(t)) return 30;
+      if (t >= 30) return 40;
+      if (t >= 20) return 35;
+      if (t >= 10) return 30;
+      if (t >= 0) return 25;
+      if (t >= -10) return 20;
+      return 15;
+    on_value:
+      then:
+        - component.update: ${device_id}_active_target
+  - platform: template
+    name: "${device_friendly_name} Active Target"
+    id: ${device_id}_active_target
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 30s
+    lambda: |-
+      float v = 35;
+      if (id(${device_id}_hum_mode).active_option() == "Auto") v = id(${device_id}_auto_target).state;
+      else v = id(${device_id}_manual_target).state;
+      if (isnan(v)) return 30;
+      if (v < 15) return 15;
+      if (v > 40) return 40;
+      return v;
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: ${blower_gpio}
+      mode: INPUT_PULLUP
+      inverted: true
+    name: "${device_friendly_name} Blower Status"
+    id: ${device_id}_blower
+    device_class: running
+    filters:
+      - delayed_on: 30s
+      - delayed_off: 10s
+
+switch:
+  - platform: gpio
+    pin: ${relay_gpio}
+    id: ${device_id}_relay
+    name: "${device_friendly_name}"
+    restore_mode: ALWAYS_OFF
+
+select:
+  - platform: template
+    name: "${device_friendly_name} Mode"
+    id: ${device_id}_hum_mode
+    options: ["Auto", "Manual"]
+    initial_option: "Auto"
+    optimistic: true
+    on_value:
+      then:
+        - component.update: ${device_id}_active_target
+
+number:
+  - platform: template
+    name: "${device_friendly_name} Manual Target"
+    id: ${device_id}_manual_target
+    min_value: 15
+    max_value: 40
+    step: 1
+    initial_value: 35
+    optimistic: true
+    unit_of_measurement: "%"
+    on_value:
+      then:
+        - component.update: ${device_id}_active_target
+
+button:
+  - platform: template
+    name: "${device_friendly_name} Set Auto"
+    id: ${device_id}_set_auto
+    on_press:
+      then:
+        - select.set:
+            id: ${device_id}_hum_mode
+            option: "Auto"
+
+interval:
+  - interval: 10s
+    then:
+      - lambda: |-
+          float target = id(${device_id}_active_target).state;
+          float rh = id(${device_id}_duct_rh).state;
+          if (isnan(rh) || isnan(target)) { id(${device_id}_relay).turn_off(); return; }
+          if (!id(${device_id}_blower).state) { id(${device_id}_relay).turn_off(); return; }
+          if (target < 15) target = 15;
+          if (target > 40) target = 40;
+          if (rh < target - 1.0) id(${device_id}_relay).turn_on();
+          else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
+          ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF relay %s",
+            rh, target, id(${device_id}_hum_mode).active_option().c_str(),
+            id(${device_id}_outdoor).state, id(${device_id}_relay).state ? "ON":"OFF");
+  - interval: 5s
+    then:
+      - if:
+          condition:
+            or:
+              - binary_sensor.is_off: ${device_id}_blower
+              - lambda: 'return isnan(id(${device_id}_duct_rh).state);'
+          then:
+            - switch.turn_off: ${device_id}_relay
