@@ -1,0 +1,26 @@
+# Shared backbone for all devices: wifi / api / logger / ota / time / web_server.
+# Device files override individual KEYS (e.g. wifi: {power_save_mode: none});
+# mappings deep-merge with the device winning per key.
+# Do NOT redefine ota: or time: lists in devices (lists append, so you'd get
+# duplicates). Add only the keys you need to change.
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  domain: !secret domain
+  fast_connect: true
+  min_auth_mode: WPA2
+
+api:
+
+logger:
+
+ota:
+  - platform: esphome
+    id: ota_esphome
+
+time:
+  - platform: homeassistant
+    id: homeassistant_time
+
+web_server:
+  local: true
