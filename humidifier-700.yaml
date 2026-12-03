@@ -9,21 +9,9 @@ substitutions:
   outdoor_entity: weather.parker_nowcast
 
 packages:
-  sensors:
-    url: https://github.com/schettada/esphome
-    file: sensors.yaml
-    ref: main
-    refresh: always
-  buttons:
-    url: https://github.com/schettada/esphome
-    file: buttons.yaml
-    ref: main
-    refresh: always
-  humidifier:
-    url: https://github.com/schettada/esphome
-    file: humidifier.yaml
-    ref: main
-    refresh: always
+  sensors: github://schettada/esphome/sensors.yaml
+  buttons: github://schettada/esphome/buttons.yaml
+  humidifier: github://schettada/esphome/humidifier.yaml
 
 esphome:
   name: ${device_name}

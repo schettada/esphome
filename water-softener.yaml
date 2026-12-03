@@ -11,22 +11,10 @@ substitutions:
   sensor_height: 0.88
 
 packages:
-  esp32:
-    url: https://github.com/schettada/esphome
-    file: esp32-s3.yaml
-    ref: main
-    refresh: always
-  lights:
-    url: https://github.com/schettada/esphome
-    file: lights.yaml
-    ref: main
-    refresh: always
+  esp32: github://schettada/esphome/esp32-s3.yaml
+  lights: github://schettada/esphome/lights.yaml
 #  vl53l0x: github://schettada/esphome/vl53l0x.yaml
-  ble_proxy:
-    url: https://github.com/schettada/esphome
-    file: ble-proxy.yaml
-    ref: main
-    refresh: always
+  ble_proxy: github://schettada/esphome/ble-proxy.yaml
 
 esphome:
   name: ${device_name}
