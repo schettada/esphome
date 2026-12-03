@@ -42,7 +42,7 @@ sensor:
     update_interval: 30s
     lambda: |-
       float v = 35;
-      if (id(${device_id}_hum_mode).active_option() == "Auto") v = id(${device_id}_auto_target).state;
+      if (id(${device_id}_hum_mode).state == "Auto") v = id(${device_id}_auto_target).state;
       else v = id(${device_id}_manual_target).state;
       if (isnan(v)) return 30;
       if (v < 15) return 15;
@@ -117,7 +117,7 @@ interval:
           if (rh < target - 1.0) id(${device_id}_relay).turn_on();
           else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
           ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF relay %s",
-            rh, target, id(${device_id}_hum_mode).active_option().c_str(),
+            rh, target, id(${device_id}_hum_mode).state.c_str(),
             id(${device_id}_outdoor).state, id(${device_id}_relay).state ? "ON":"OFF");
   - interval: 5s
     then:
