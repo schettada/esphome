@@ -40,3 +40,17 @@ esp32:
 api:
   encryption:
     key: !secret aio__encryption_key
+
+debug:
+  update_interval: 30s
+  text_sensor:
+    - platform: debug
+      reset_reason:
+        name: Reset Reason
+  sensor:
+    - platform: debug
+      free:
+        name: Heap Free
+    - platform: debug
+      loop_time:
+        name: Loop Time

@@ -9,8 +9,14 @@ wifi:
   domain: !secret domain
   fast_connect: true
   min_auth_mode: WPA2
+  power_save_mode: none
+  reboot_timeout: 15min
+  ap:
+    ssid: ${device_name} Fallback
+    password: !secret ap_password
 
 api:
+  reboot_timeout: 0s
 
 logger:
 
@@ -24,3 +30,5 @@ time:
 
 web_server:
   local: true
+
+captive_portal:
