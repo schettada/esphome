@@ -69,7 +69,9 @@ binary_sensor:
 
 switch:
   - platform: gpio
-    pin: ${relay_gpio}
+    pin:
+      number: ${relay_gpio}
+      inverted: true
     id: ${device_id}_relay
     name: "${device_friendly_name}"
     restore_mode: ALWAYS_OFF
