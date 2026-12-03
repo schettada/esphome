@@ -1,5 +1,10 @@
 # Humidifier-specific logic. Requires substitutions from the parent config:
 # device_friendly_name, device_id, relay_gpio, blower_gpio, outdoor_entity
+globals:
+  - id: ${device_id}_hum_mode_str
+    type: std::string
+    initial_value: '"Auto"'
+
 sensor:
   - platform: sht4x
     temperature:
@@ -42,7 +47,7 @@ sensor:
     update_interval: 30s
     lambda: |-
       float v = 35;
-      if (id(${device_id}_hum_mode).state == "Auto") v = id(${device_id}_auto_target).state;
+      if (id(${device_id}_hum_mode_str) == "Auto") v = id(${device_id}_auto_target).state;
       else v = id(${device_id}_manual_target).state;
       if (isnan(v)) return 30;
       if (v < 15) return 15;
@@ -78,6 +83,7 @@ select:
     optimistic: true
     on_value:
       then:
+        - lambda: id(${device_id}_hum_mode_str) = x;
         - component.update: ${device_id}_active_target
 
 number:
@@ -117,7 +123,7 @@ interval:
           if (rh < target - 1.0) id(${device_id}_relay).turn_on();
           else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
           ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF relay %s",
-            rh, target, id(${device_id}_hum_mode).state.c_str(),
+            rh, target, id(${device_id}_hum_mode_str).c_str(),
             id(${device_id}_outdoor).state, id(${device_id}_relay).state ? "ON":"OFF");
   - interval: 5s
     then:
