@@ -11,8 +11,6 @@ globals:
     type: std::string
     initial_value: '"Auto"'
 
-http_request:
-
 sensor:
   - platform: sht4x
     temperature:
@@ -21,31 +19,27 @@ sensor:
     humidity:
       name: "Indoor Humidity"
       id: ${device_id}_indoor_humidity
-  - platform: http_request
+  - platform: homeassistant
     name: "Outdoor Temperature"
     id: ${device_id}_outdoor
-    resource: "http://api.open-meteo.com/v1/forecast?latitude=39.52&longitude=-104.76&current=temperature_2m&temperature_unit=fahrenheit&timezone=auto"
-    value_template: !lambda 'return doc["current"]["temperature_2m"];'
+    entity_id: ${outdoor_entity}
+    attribute: temperature
     unit_of_measurement: "°F"
-    accuracy_decimals: 1
-    update_interval: 10min
     on_value:
       then:
         - if:
             condition:
-              lambda: 'return id(${device_id}_hum_mode_str) == "Auto";'
+              lambda: 'return id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor).state);'
             then:
               - number.set:
                   id: ${device_id}_target
                   value: !lambda 'return id(${device_id}_auto_target).state;'
-  - platform: http_request
+  - platform: homeassistant
     name: "Outdoor Humidity"
     id: ${device_id}_outdoor_humidity
-    resource: "http://api.open-meteo.com/v1/forecast?latitude=39.52&longitude=-104.76&current=relative_humidity_2m&timezone=auto"
-    value_template: !lambda 'return doc["current"]["relative_humidity_2m"];'
+    entity_id: ${outdoor_entity}
+    attribute: humidity
     unit_of_measurement: "%"
-    accuracy_decimals: 0
-    update_interval: 10min
   - platform: template
     name: "Auto Target"
     id: ${device_id}_auto_target

@@ -6,6 +6,7 @@ substitutions:
   blower_gpio: GPIO14
   i2c_sda: GPIO8
   i2c_scl: GPIO9
+  outdoor_entity: weather.parker_nowcast
 
 packages:
   common: github://schettada/esphome/common.yaml
