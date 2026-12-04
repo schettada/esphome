@@ -15,10 +15,10 @@ sensor:
   - platform: sht4x
     temperature:
       name: ${device_friendly_name} Indoor Temperature
-      id: ${device_id}_duct_temp
+      id: ${device_id}_indoor_temperature
     humidity:
       name: "${device_friendly_name} Indoor Humidity"
-      id: ${device_id}_duct_rh
+      id: ${device_id}_indoor_humidity
   - platform: homeassistant
     name: "${device_friendly_name} Outdoor Temperature"
     id: ${device_id}_outdoor
@@ -122,7 +122,7 @@ interval:
     then:
       - lambda: |-
           float target = id(${device_id}_target).state;
-          float rh = id(${device_id}_duct_rh).state;
+          float rh = id(${device_id}_indoor_humidity).state;
           if (isnan(rh) || isnan(target)) { id(${device_id}_relay).turn_off(); return; }
           if (!id(${device_id}_blower).state) { id(${device_id}_relay).turn_off(); return; }
           if (target < 15) target = 15;
@@ -138,6 +138,6 @@ interval:
           condition:
             or:
               - binary_sensor.is_off: ${device_id}_blower
-              - lambda: 'return isnan(id(${device_id}_duct_rh).state);'
+              - lambda: 'return isnan(id(${device_id}_indoor_humidity).state);'
           then:
             - switch.turn_off: ${device_id}_relay
