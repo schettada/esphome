@@ -1,5 +1,11 @@
 # Humidifier-specific logic. Requires substitutions from the parent config:
 # device_friendly_name, device_id, relay_gpio, blower_gpio, outdoor_entity
+#
+# Single-target model: ${device_id}_target is the ONE setpoint.
+# - Manual mode: the Target slider writes it directly.
+# - Auto mode: outdoor-reset table pushes computed values into it
+#   (on outdoor-temp change, on switching to Auto, on Set Auto press).
+# The 10s hygrostat only ever reads the Target number.
 globals:
   - id: ${device_id}_hum_mode_str
     type: std::string
@@ -8,23 +14,36 @@ globals:
 sensor:
   - platform: sht4x
     temperature:
-      name: ${device_friendly_name} Duct Temp
+      name: ${device_friendly_name} Indoor Temperature
       id: ${device_id}_duct_temp
     humidity:
-      name: "${device_friendly_name} Duct RH"
+      name: "${device_friendly_name} Indoor Humidity"
       id: ${device_id}_duct_rh
   - platform: homeassistant
-    name: "${device_friendly_name} Outdoor Temp"
+    name: "${device_friendly_name} Outdoor Temperature"
     id: ${device_id}_outdoor
     entity_id: ${outdoor_entity}
     attribute: temperature
     unit_of_measurement: "°F"
     on_value:
       then:
-        - component.update: ${device_id}_active_target
+        - if:
+            condition:
+              lambda: 'return id(${device_id}_hum_mode_str) == "Auto";'
+            then:
+              - number.set:
+                  id: ${device_id}_target
+                  value: !lambda 'return id(${device_id}_auto_target).state;'
+  - platform: homeassistant
+    name: "${device_friendly_name} Outdoor Humidity"
+    id: ${device_id}_outdoor_humidity
+    entity_id: ${outdoor_entity}
+    attribute: humidity
+    unit_of_measurement: "%"
   - platform: template
     name: "${device_friendly_name} Auto Target"
     id: ${device_id}_auto_target
+    internal: true
     unit_of_measurement: "%"
     accuracy_decimals: 0
     lambda: |-
@@ -36,23 +55,6 @@ sensor:
       if (t >= 0) return 25;
       if (t >= -10) return 20;
       return 15;
-    on_value:
-      then:
-        - component.update: ${device_id}_active_target
-  - platform: template
-    name: "${device_friendly_name} Active Target"
-    id: ${device_id}_active_target
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    update_interval: 30s
-    lambda: |-
-      float v = 35;
-      if (id(${device_id}_hum_mode_str) == "Auto") v = id(${device_id}_auto_target).state;
-      else v = id(${device_id}_manual_target).state;
-      if (isnan(v)) return 30;
-      if (v < 15) return 15;
-      if (v > 40) return 40;
-      return v;
 
 binary_sensor:
   - platform: gpio
@@ -86,21 +88,24 @@ select:
     on_value:
       then:
         - lambda: id(${device_id}_hum_mode_str) = x;
-        - component.update: ${device_id}_active_target
+        - if:
+            condition:
+              lambda: 'return x == "Auto";'
+            then:
+              - number.set:
+                  id: ${device_id}_target
+                  value: !lambda 'return id(${device_id}_auto_target).state;'
 
 number:
   - platform: template
-    name: "${device_friendly_name} Manual Target"
-    id: ${device_id}_manual_target
+    name: "${device_friendly_name} Target"
+    id: ${device_id}_target
     min_value: 15
     max_value: 40
     step: 1
     initial_value: 35
     optimistic: true
     unit_of_measurement: "%"
-    on_value:
-      then:
-        - component.update: ${device_id}_active_target
 
 button:
   - platform: template
@@ -116,7 +121,7 @@ interval:
   - interval: 10s
     then:
       - lambda: |-
-          float target = id(${device_id}_active_target).state;
+          float target = id(${device_id}_target).state;
           float rh = id(${device_id}_duct_rh).state;
           if (isnan(rh) || isnan(target)) { id(${device_id}_relay).turn_off(); return; }
           if (!id(${device_id}_blower).state) { id(${device_id}_relay).turn_off(); return; }
