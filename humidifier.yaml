@@ -21,43 +21,43 @@ sensor:
       id: ${device_id}_indoor_humidity
   - platform: homeassistant
     name: "Outdoor Temp Source"
-    id: ${device_id}_outdoor
+    id: ${device_id}_outdoor_ha
     internal: true
     entity_id: ${outdoor_entity}
     attribute: temperature
     unit_of_measurement: "°F"
     on_value:
       then:
-        - component.update: ${device_id}_outdoor_display
+        - component.update: ${device_id}_outdoor_temperature
         - if:
             condition:
-              lambda: 'return id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor).state);'
+              lambda: 'return id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor_temperature).state);'
             then:
               - number.set:
                   id: ${device_id}_target
                   value: !lambda 'return id(${device_id}_auto_target).state;'
   - platform: homeassistant
     name: "Outdoor Humidity Source"
-    id: ${device_id}_outdoor_humidity
+    id: ${device_id}_outdoor_humidity_ha
     internal: true
     entity_id: ${outdoor_entity}
     attribute: humidity
     unit_of_measurement: "%"
     on_value:
       then:
-        - component.update: ${device_id}_outdoor_humidity_display
+        - component.update: ${device_id}_outdoor_humidity
   - platform: template
     name: "Outdoor Temp"
-    id: ${device_id}_outdoor_display
+    id: ${device_id}_outdoor_temperature
     unit_of_measurement: "°F"
     accuracy_decimals: 1
-    lambda: 'return id(${device_id}_outdoor).state;'
+    lambda: 'return id(${device_id}_outdoor_ha).state;'
   - platform: template
     name: "Outdoor Humidity"
-    id: ${device_id}_outdoor_humidity_display
+    id: ${device_id}_outdoor_humidity
     unit_of_measurement: "%"
     accuracy_decimals: 0
-    lambda: 'return id(${device_id}_outdoor_humidity).state;'
+    lambda: 'return id(${device_id}_outdoor_humidity_ha).state;'
   - platform: template
     name: "Auto Target"
     id: ${device_id}_auto_target
@@ -65,7 +65,7 @@ sensor:
     unit_of_measurement: "%"
     accuracy_decimals: 0
     lambda: |-
-      float t = id(${device_id}_outdoor).state;
+      float t = id(${device_id}_outdoor_temperature).state;
       if (isnan(t)) return 30;
       if (t >= 30) return 40;
       if (t >= 20) return 35;
@@ -149,7 +149,7 @@ interval:
           else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
           ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF relay %s",
             rh, target, id(${device_id}_hum_mode_str).c_str(),
-            id(${device_id}_outdoor).state, id(${device_id}_relay).state ? "ON":"OFF");
+            id(${device_id}_outdoor_temperature).state, id(${device_id}_relay).state ? "ON":"OFF");
   - interval: 5s
     then:
       - if:
