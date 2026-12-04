@@ -20,13 +20,15 @@ sensor:
       name: "Indoor Humidity"
       id: ${device_id}_indoor_humidity
   - platform: homeassistant
-    name: "Outdoor Temperature"
+    name: "Outdoor Temp Source"
     id: ${device_id}_outdoor
+    internal: true
     entity_id: ${outdoor_entity}
     attribute: temperature
     unit_of_measurement: "°F"
     on_value:
       then:
+        - component.update: ${device_id}_outdoor_display
         - if:
             condition:
               lambda: 'return id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor).state);'
@@ -35,11 +37,27 @@ sensor:
                   id: ${device_id}_target
                   value: !lambda 'return id(${device_id}_auto_target).state;'
   - platform: homeassistant
-    name: "Outdoor Humidity"
+    name: "Outdoor Humidity Source"
     id: ${device_id}_outdoor_humidity
+    internal: true
     entity_id: ${outdoor_entity}
     attribute: humidity
     unit_of_measurement: "%"
+    on_value:
+      then:
+        - component.update: ${device_id}_outdoor_humidity_display
+  - platform: template
+    name: "Outdoor Temp"
+    id: ${device_id}_outdoor_display
+    unit_of_measurement: "°F"
+    accuracy_decimals: 1
+    lambda: 'return id(${device_id}_outdoor).state;'
+  - platform: template
+    name: "Outdoor Humidity"
+    id: ${device_id}_outdoor_humidity_display
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    lambda: 'return id(${device_id}_outdoor_humidity).state;'
   - platform: template
     name: "Auto Target"
     id: ${device_id}_auto_target
