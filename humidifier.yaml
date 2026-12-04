@@ -14,13 +14,13 @@ globals:
 sensor:
   - platform: sht4x
     temperature:
-      name: ${device_friendly_name} Indoor Temperature
+      name: Indoor Temperature
       id: ${device_id}_indoor_temperature
     humidity:
-      name: "${device_friendly_name} Indoor Humidity"
+      name: "Indoor Humidity"
       id: ${device_id}_indoor_humidity
   - platform: homeassistant
-    name: "${device_friendly_name} Outdoor Temperature"
+    name: "Outdoor Temperature"
     id: ${device_id}_outdoor
     entity_id: ${outdoor_entity}
     attribute: temperature
@@ -35,13 +35,13 @@ sensor:
                   id: ${device_id}_target
                   value: !lambda 'return id(${device_id}_auto_target).state;'
   - platform: homeassistant
-    name: "${device_friendly_name} Outdoor Humidity"
+    name: "Outdoor Humidity"
     id: ${device_id}_outdoor_humidity
     entity_id: ${outdoor_entity}
     attribute: humidity
     unit_of_measurement: "%"
   - platform: template
-    name: "${device_friendly_name} Auto Target"
+    name: "Auto Target"
     id: ${device_id}_auto_target
     internal: true
     unit_of_measurement: "%"
@@ -62,7 +62,7 @@ binary_sensor:
       number: ${blower_gpio}
       mode: INPUT_PULLUP
       inverted: true
-    name: "${device_friendly_name} Blower Status"
+    name: "Blower Status"
     id: ${device_id}_blower
     device_class: running
     filters:
@@ -80,7 +80,7 @@ switch:
 
 select:
   - platform: template
-    name: "${device_friendly_name} Mode"
+    name: "Mode"
     id: ${device_id}_hum_mode
     options: ["Auto", "Manual"]
     initial_option: "Auto"
@@ -98,7 +98,7 @@ select:
 
 number:
   - platform: template
-    name: "${device_friendly_name} Target"
+    name: "Target"
     id: ${device_id}_target
     min_value: 15
     max_value: 40
@@ -109,7 +109,7 @@ number:
 
 button:
   - platform: template
-    name: "${device_friendly_name} Set Auto"
+    name: "Set Auto"
     id: ${device_id}_set_auto
     on_press:
       then:
