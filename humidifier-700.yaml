@@ -3,10 +3,12 @@ substitutions:
   device_friendly_name: Humidifier 700
   device_id: humidifier_700
   relay_gpio: GPIO15
-  blower_gpio: GPIO14
   i2c_sda: GPIO8
   i2c_scl: GPIO9
   outdoor_entity: weather.parker_nowcast
+  hvac_entity: climate.main_floor
+  heat_start_delay: 30s
+  heat_stop_hold: 120s
 
 packages:
   common: github://schettada/esphome/common.yaml

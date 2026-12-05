@@ -1,5 +1,6 @@
 # Humidifier-specific logic. Requires substitutions from the parent config:
-# device_friendly_name, device_id, relay_gpio, blower_gpio, outdoor_entity
+# device_friendly_name, device_id, relay_gpio, outdoor_entity,
+# hvac_entity, heat_start_delay, heat_stop_hold
 #
 # Single-target model: ${device_id}_target is the ONE setpoint.
 # - Manual mode: the Target slider writes it directly.
@@ -74,18 +75,30 @@ sensor:
       if (t >= -10) return 20;
       return 15;
 
+text_sensor:
+  - platform: homeassistant
+    name: "HVAC Action"
+    id: ${device_id}_hvac_action
+    entity_id: ${hvac_entity}
+    attribute: hvac_action
+  - platform: homeassistant
+    name: "HVAC Fan"
+    id: ${device_id}_hvac_fan
+    entity_id: ${hvac_entity}
+    attribute: fan
+
 binary_sensor:
-  - platform: gpio
-    pin:
-      number: ${blower_gpio}
-      mode: INPUT_PULLUP
-      inverted: true
-    name: "Blower Status"
-    id: ${device_id}_blower
-    device_class: running
+  - platform: template
+    name: "Heat And Blower"
+    id: ${device_id}_heat_blower
+    internal: true
+    lambda: |-
+      if (id(${device_id}_hvac_action).state != "heating") return false;
+      if (id(${device_id}_hvac_fan).state != "on") return false;
+      return true;
     filters:
-      - delayed_on: 30s
-      - delayed_off: 120s
+      - delayed_on: ${heat_start_delay}
+      - delayed_off: ${heat_stop_hold}
 
 switch:
   - platform: gpio
@@ -141,21 +154,32 @@ interval:
       - lambda: |-
           float target = id(${device_id}_target).state;
           float rh = id(${device_id}_indoor_humidity).state;
-          if (isnan(rh) || isnan(target)) { id(${device_id}_relay).turn_off(); return; }
-          if (!id(${device_id}_blower).state) { id(${device_id}_relay).turn_off(); return; }
+          bool gate = id(${device_id}_heat_blower).state;
+          if (isnan(rh) || isnan(target)) {
+            id(${device_id}_relay).turn_off();
+            ESP_LOGI("hum", "rh %.1f target %.0f gate %s -> OFF (invalid rh/target)", rh, target, gate ? "ON":"OFF");
+            return;
+          }
           if (target < 15) target = 15;
           if (target > 40) target = 40;
-          if (rh < target - 1.0) id(${device_id}_relay).turn_on();
-          else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
-          ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF relay %s",
+          if (gate) {
+            if (rh < target - 1.0) id(${device_id}_relay).turn_on();
+            else if (rh > target + 1.0) id(${device_id}_relay).turn_off();
+          } else {
+            id(${device_id}_relay).turn_off();
+          }
+          ESP_LOGI("hum", "rh %.1f target %.0f mode %s outdoor %.1fF hvac %s fan %s gate %s relay %s",
             rh, target, id(${device_id}_hum_mode_str).c_str(),
-            id(${device_id}_outdoor_temperature).state, id(${device_id}_relay).state ? "ON":"OFF");
+            id(${device_id}_outdoor_temperature).state,
+            id(${device_id}_hvac_action).state.c_str(),
+            id(${device_id}_hvac_fan).state.c_str(),
+            gate ? "ON":"OFF", id(${device_id}_relay).state ? "ON":"OFF");
   - interval: 5s
     then:
       - if:
           condition:
             or:
-              - binary_sensor.is_off: ${device_id}_blower
+              - binary_sensor.is_off: ${device_id}_heat_blower
               - lambda: 'return isnan(id(${device_id}_indoor_humidity).state);'
           then:
             - switch.turn_off: ${device_id}_relay
