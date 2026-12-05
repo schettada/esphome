@@ -165,7 +165,7 @@ interval:
     then:
       - lambda: |-
           bool auto_sync = id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor_temperature).state) && abs(id(${device_id}_auto_target).state - id(${device_id}_target).state) > 0.5;
-          if (auto_sync) id(${device_id}_target).set_state(id(${device_id}_auto_target).state);
+          if (auto_sync) id(${device_id}_target).publish_state(id(${device_id}_auto_target).state);
           float target = auto_sync ? id(${device_id}_auto_target).state : id(${device_id}_target).state;
           float rh = id(${device_id}_indoor_humidity).state;
           bool gate = id(${device_id}_heat_blower).state;
