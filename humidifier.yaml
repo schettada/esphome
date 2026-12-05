@@ -77,15 +77,27 @@ sensor:
 
 text_sensor:
   - platform: homeassistant
-    name: "HVAC Action"
-    id: ${device_id}_hvac_action
+    name: "HVAC Action Source"
+    id: ${device_id}_hvac_action_ha
+    internal: true
     entity_id: ${hvac_entity}
     attribute: hvac_action
   - platform: homeassistant
-    name: "HVAC Fan"
-    id: ${device_id}_hvac_fan
+    name: "HVAC Fan Source"
+    id: ${device_id}_hvac_fan_ha
+    internal: true
     entity_id: ${hvac_entity}
     attribute: fan
+  - platform: template
+    name: "HVAC Action"
+    id: ${device_id}_hvac_action
+    update_interval: 5s
+    lambda: return id(${device_id}_hvac_action_ha).state;
+  - platform: template
+    name: "HVAC Fan"
+    id: ${device_id}_hvac_fan
+    update_interval: 5s
+    lambda: return id(${device_id}_hvac_fan_ha).state;
 
 binary_sensor:
   - platform: template
