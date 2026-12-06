@@ -10,21 +10,37 @@ Choose one meter per channel. Both listed meters use ¾-inch NPT couplings and a
 | --- | ---: | ---: | --- |
 | Lonely Binary ESP32-S3 N16R8 with FPC screw-terminal base and USB-C cable | 1 | 1 | [Amazon](https://www.amazon.com/dp/B0H3H3FQHL) · [Lonely Binary](https://lonelybinary.com/en-us/products/esp32-s3-n16r8-dev-board-screw-terminal-base-fpc-port) |
 | U.S. Solid USS-MSV00203 stainless valve, ¾-inch NPT, NSF 61 | 1 | 2 | [Amazon](https://www.amazon.com/dp/B0BQBXS2K1) · [U.S. Solid specifications](https://ussolid.com/products/motorized-ball-valve-3-4-stainless-steel-electrical-ball-valve-with-manual-function-full-port-9-24v-ac-dc-and-3-wire-setup-by-u-s-solid-html) |
-| DAE MJ-75n, NSF 61 drinking-water pulse meter | 1 | 2 | [DAE Controls](https://daecontrol.com/product/dae-mj-75n-ntep-nsf61-lead-free-potable-water-meter-3-4-npt-couplings-pulse-output-gallon/) |
+| DAE MJ-75n, NSF 61 drinking-water pulse meter | 1 | 2 | [Amazon](https://www.amazon.com/dp/B09FY41YDD) · [DAE Controls](https://daecontrol.com/product/dae-mj-75n-ntep-nsf61-lead-free-potable-water-meter-3-4-npt-couplings-pulse-output-gallon/) |
 | DAE AS200U-75P, alternative cold-water pulse meter for non-drinking water | 1 | 2 | [Amazon](https://www.amazon.com/dp/B01DAZOQO2) · [DAE specifications](https://daecontrol.com/wp-content/uploads/2025/02/AS200U-75P-Datasheet-1.6g.pdf) |
-| Adafruit STEMMA 4409 active-high relay with normally open dry contact | 1 | 2 | [Adafruit](https://www.adafruit.com/product/4409) |
-| JST-PH 2 mm three-pin relay cable with male leads | 1 | 2 | [Adafruit 3893](https://www.adafruit.com/product/3893) |
-| 10 kΩ resistors, one meter pull-up and one relay signal pull-down per channel | 2 | 4 | [Adafruit 2784, pack of 25](https://www.adafruit.com/product/2784) |
-| 5 V USB-C wall supply for the controller and relay modules | 1 | 1 | [Adafruit 5802](https://www.adafruit.com/product/5802) |
-| Regulated 12 V DC, 1 A supply for the listed valve model | 1 | 1 | [Adafruit 798](https://www.adafruit.com/product/798) |
-| 2.1 mm female DC barrel jack to screw terminals for that supply | 1 | 1 | [Adafruit 368](https://www.adafruit.com/product/368) |
-| Inline ATO fuse holder and 1 A DC fuse for the shared valve supply | 1 set | 1 set | [Littelfuse holder](https://www.digikey.com/en/products/detail/littelfuse-commercial-vehicle-products/FHAC0001LXN/3429239) · [Littelfuse fuse](https://www.digikey.com/en/products/detail/littelfuse-inc/0287001-PXCN/3102551) |
-| Stranded hookup wire and splice connectors | As needed | As needed | [22 AWG wire](https://www.adafruit.com/product/3175) · [WAGO 221-413](https://www.wago.com/us/wire-splicing-connectors/compact-splicing-connector/p/221-413) |
-| Nonmetallic enclosure and cable glands | 1 enclosure, glands as needed | 1 enclosure, glands as needed | [Hammond enclosure example](https://www.hammfg.com/part/1554H2GY) · [PG-7 gland example](https://www.adafruit.com/product/762) |
+| Adafruit STEMMA 4409 active-high relay with normally open dry contact | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=Adafruit%204409%20STEMMA%20Non-Latching%20Mini%20Relay) · [Adafruit](https://www.adafruit.com/product/4409) |
+| JST-PH 2 mm three-pin relay cable with male leads | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=Adafruit%203893%20JST%20PH%202mm%203%20pin%20male%20header%20cable) · [Adafruit 3893](https://www.adafruit.com/product/3893) |
+| 10 kΩ resistors, one meter pull-up and one relay signal pull-down per channel | 2 | 4 | [Amazon search](https://www.amazon.com/s?k=10k%20ohm%201%2F4%20watt%20through%20hole%20resistors) · [Adafruit 2784, pack of 25](https://www.adafruit.com/product/2784) |
+| PlusRoc 12/24 V to 5 V, 3 A buck converter, open-wire version | 1 | 1 | [Amazon](https://www.amazon.com/dp/B09DGDJHYM) |
+| Regulated 12 V DC, 2 A wall supply, center-positive 5.5 × 2.1 mm barrel plug | 1 | 1 | [Amazon](https://www.amazon.com/dp/B0DBPH29GR) · [Amazon search](https://www.amazon.com/s?k=UL%20listed%2012V%202A%20regulated%20center%20positive%205.5%20x%202.1mm%20DC%20power%20adapter) |
+| 2.1 mm female DC barrel jack to screw terminals for that supply | 1 | 1 | [Amazon search](https://www.amazon.com/s?k=5.5%20x%202.1mm%20female%20DC%20barrel%20jack%20screw%20terminal%20adapter) · [Adafruit 368](https://www.adafruit.com/product/368) |
+| Inline ATO fuse holder and 2 A DC fuse for the shared 12 V feed | 1 set | 1 set | [Amazon search](https://www.amazon.com/s?k=Littelfuse%20FHAC0001LXN%20inline%20ATO%20fuse%20holder) · [Littelfuse holder](https://www.digikey.com/en/products/detail/littelfuse-commercial-vehicle-products/FHAC0001LXN/3429239) · [Amazon search](https://www.amazon.com/s?k=Littelfuse%200287002%20ATO%202%20amp%20fuse) · [Littelfuse fuse](https://www.digikey.com/en/products/detail/littelfuse-inc/0287002-PXCN/3102552) |
+| Stranded hookup wire and splice connectors | As needed | As needed | [Amazon search](https://www.amazon.com/s?k=22%20AWG%20stranded%20hookup%20wire) · [22 AWG wire](https://www.adafruit.com/product/3175) · [Amazon WAGO 221-413](https://www.amazon.com/dp/B017NQWDY4) · [WAGO 221-413](https://www.wago.com/us/wire-splicing-connectors/compact-splicing-connector/p/221-413) |
+| Nonmetallic enclosure and cable glands | 1 enclosure, glands as needed | 1 enclosure, glands as needed | [Amazon search](https://www.amazon.com/s?k=Hammond%201554H2GY%20polycarbonate%20enclosure) · [Hammond enclosure example](https://www.hammfg.com/part/1554H2GY) · [Amazon search](https://www.amazon.com/s?k=PG7%20nylon%20cable%20gland%203-4.3mm) · [PG-7 gland example](https://www.adafruit.com/product/762) |
+
+Amazon search links are used where an exact listing could not be verified. Match the part number or listed specs before ordering.
 
 Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit the controller, relays and connectors, and choose glands to match the cable jackets. Use wire, terminals and circuit protection rated for the installation.
 
 **Drinking water and whole-house mains.** Use the NSF 61 valve and MJ-75n meter listed above. The original [½-inch brass USS-MSV00214](https://ussolid.com/products/motorized-ball-valve-1-2-brass-electrical-ball-valve-full-port-9-24v-ac-dc-and-3-wire-1-way-setup-by-u-s-solid-html) contains lead, and DAE lists the AS200U-75P as uncertified to NSF 61. Fittings, adapters and the manual shutoff depend on your existing pipe size and material. Size these parts for the required flow, use fittings approved for the installation, and retain an accessible manual shutoff. [NSF-listed stainless plumbing fittings](https://info.nsf.org/Certified/PwsComponents/Listings.asp?MaterialType=SS&Standard=061)
+
+## Power from one 12 V supply
+
+The fused 12 V branch powers the valve actuators and feeds the buck converter. The converter's 5 V output powers the ESP32 and both relay modules. The relay contacts switch 12 V to each valve's yellow control wire.
+
+| From | To |
+| --- | --- |
+| 12 V adapter positive | Inline fuse input |
+| Fused +12 V | Buck IN+ and each valve red lead and relay COM |
+| 12 V adapter negative | Buck IN− and each valve blue lead |
+| Buck OUT+ (5 V) | ESP32 base 5V terminal and each relay module V+ |
+| Buck OUT− | ESP32 GND and each relay module GND |
+
+Follow the markings for IN and OUT on the converter and measure its output with a multimeter before connecting the ESP32 or relays. Feed the regulated output into the base's [5V terminal](https://learn.lonelybinary.com/boards/esp32-s3/powering-the-board). Use the 3V3 terminal for the meter pull-ups. Keep +12 V on the converter input and valve circuit. The 2 A adapter is sized for the listed controller and one or two valve channels, within the expected load of this build.
 
 ## Wire each channel
 
@@ -38,9 +54,9 @@ Read the GPIO numbers on the [screw-terminal base silkscreen](https://learn.lone
 | Relay logic input | GPIO5 | GPIO7 |
 | Relay signal pull-down | GPIO5 to GND | GPIO7 to GND |
 | Relay logic ground | ESP32 GND | ESP32 GND |
-| Relay module power for the STEMMA 4409 | ESP32 5V | ESP32 5V |
+| Relay module power for the STEMMA 4409 | Buck OUT+ (5 V) | Buck OUT+ (5 V) |
 
-The reed wires can be swapped. The firmware counts contact closures with a 25 ms debounce. Keep the reed cable away from valve power wiring. Power the ESP32 over USB-C when using the board's 5 V terminal as an output to the relay modules.
+The reed wires can be swapped. The firmware counts contact closures with a 25 ms debounce. Keep the reed cable away from valve power wiring.
 
 For each [three-wire positive-break actuator](https://manuals.plus/m/96cac4c1f42a8e4f9006016de2b31b355d8da0dd74e3e76aed5dfc7e13aecbe3), check the diagram on the actual unit before wiring:
 
@@ -52,14 +68,14 @@ For each [three-wire positive-break actuator](https://manuals.plus/m/96cac4c1f42
 | Relay NO | Valve yellow |
 | Relay NC | Leave open |
 
-The normally open contact applies +12 V to yellow to drive the valve open. Removing that signal drives it closed while red and blue still have power. Keep the 12 V side on the relay contact side and the valve supply isolated from the ESP32 pins. Use a separate relay output for each actuator.
+The normally open contact applies +12 V to yellow to drive the valve open. Removing that signal drives it closed while red and blue still have power. Keep +12 V away from the ESP32 and the relay module's logic-side pins. Use a separate relay output for each actuator.
 
 ## Install and verify
 
 1. Copy [water-supply.yaml](water-supply.yaml) and [water-supply-channel.yaml](water-supply-channel.yaml) into the ESPHome configuration directory. They use the repository's shared common, sensor and button packages.
 2. Set the existing `wifi_ssid`, `wifi_password`, `domain` and `ap_password` secrets and add `water_supply__encryption_key`. Generate the key with `openssl rand -base64 32`. The native API and OTA share the key. Use ESPHome 2026.11.2 or newer.
 3. For two channels, uncomment the `secondary_supply` include and its indented settings in `water-supply.yaml`. Leave the gallons-per-pulse substitutions at 1.0 for either listed meter. Set the appropriate scale before first use if you change meter models.
-4. Flash the device using the board's USB-UART port and add it to the ESPHome integration in Home Assistant. Bench-test open and close before plumbing it in. Confirm the valve closes after an ESP32 reset while the valve's 12 V supply stays powered.
+4. Switch off the 12 V supply and disconnect the buck's 5 V feed from the board before connecting a computer for USB flashing. Flash using the board's USB-UART port and add it to the ESPHome integration in Home Assistant. Unplug the USB cable and reconnect the buck feed for normal operation. Bench-test open and close before plumbing it in. Confirm the valve closes after an ESP32 reset while the valve's 12 V supply stays powered.
 5. Briefly jumper each installed meter input to ESP32 GND for roughly half a second to simulate a pulse. Verify the corresponding usage increases by one gallon per closure and no other channel changes. After installation, compare against the meter dial while running several gallons.
 
 ## Reading and operating the device
