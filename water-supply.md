@@ -12,8 +12,10 @@ Choose one meter per channel. Both listed meters use ¾-inch NPT couplings and a
 | U.S. Solid USS-MSV00203 stainless valve, ¾-inch NPT, NSF 61 | 1 | 2 | [Amazon](https://www.amazon.com/dp/B0BQBXS2K1) · [U.S. Solid specifications](https://ussolid.com/products/motorized-ball-valve-3-4-stainless-steel-electrical-ball-valve-with-manual-function-full-port-9-24v-ac-dc-and-3-wire-setup-by-u-s-solid-html) |
 | DAE MJ-75n, NSF 61 drinking-water pulse meter | 1 | 2 | [Amazon](https://www.amazon.com/dp/B09FY41YDD) · [DAE Controls](https://daecontrol.com/product/dae-mj-75n-ntep-nsf61-lead-free-potable-water-meter-3-4-npt-couplings-pulse-output-gallon/) |
 | DAE AS200U-75P, alternative cold-water pulse meter for non-drinking water | 1 | 2 | [Amazon](https://www.amazon.com/dp/B01DAZOQO2) · [DAE specifications](https://daecontrol.com/wp-content/uploads/2025/02/AS200U-75P-Datasheet-1.6g.pdf) |
-| Adafruit STEMMA 4409 active-high relay with normally open dry contact | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=Adafruit%204409%20STEMMA%20Non-Latching%20Mini%20Relay) · [Adafruit](https://www.adafruit.com/product/4409) |
-| JST-PH 2 mm three-pin relay cable with male leads | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=Adafruit%203893%20JST%20PH%202mm%203%20pin%20male%20header%20cable) · [Adafruit 3893](https://www.adafruit.com/product/3893) |
+| SunFounder 2C-5V two-channel active-low relay board | 1 | 1 | [Amazon](https://www.amazon.com/dp/B00E0NTPP4) · [SunFounder](https://www.sunfounder.com/products/2-channel-dc-5v-relay-module-low-level-trigger) |
+| 2N3904 NPN transistor, through-hole TO-92 | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=2N3904%20NPN%20transistor%20TO-92) |
+| 1 kΩ through-hole base resistor | 1 | 2 | [Amazon search](https://www.amazon.com/s?k=1k%20ohm%201%2F4%20watt%20through%20hole%20resistors) |
+| 2.54 mm female jumper leads for the relay board header | As needed | As needed | [Amazon search](https://www.amazon.com/s?k=2.54mm%20female%20to%20male%20jumper%20wires) |
 | 10 kΩ resistors, one meter pull-up and one relay signal pull-down per channel | 2 | 4 | [Amazon search](https://www.amazon.com/s?k=10k%20ohm%201%2F4%20watt%20through%20hole%20resistors) · [Adafruit 2784, pack of 25](https://www.adafruit.com/product/2784) |
 | PlusRoc 12/24 V to 5 V, 3 A buck converter, open-wire version | 1 | 1 | [Amazon](https://www.amazon.com/dp/B09DGDJHYM) |
 | Regulated 12 V DC, 2 A wall supply, center-positive 5.5 × 2.1 mm barrel plug | 1 | 1 | [Amazon](https://www.amazon.com/dp/B0DBPH29GR) · [Amazon search](https://www.amazon.com/s?k=UL%20listed%2012V%202A%20regulated%20center%20positive%205.5%20x%202.1mm%20DC%20power%20adapter) |
@@ -36,15 +38,15 @@ Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit 
 
 ## Power from one 12 V supply
 
-The fused 12 V branch powers the valve actuators and feeds the buck converter. The converter's 5 V output powers the ESP32 and both relay modules. The relay contacts switch 12 V to each valve's yellow control wire.
+The fused 12 V branch powers the valve actuators and feeds the buck converter. The converter's 5 V output powers the ESP32 and the SunFounder relay board. The relay contacts switch 12 V to each valve's yellow control wire.
 
 | From | To |
 | --- | --- |
 | 12 V adapter positive | Inline fuse input |
 | Fused +12 V | Buck IN+ and each valve red lead and relay COM |
 | 12 V adapter negative | Buck IN− and each valve blue lead |
-| Buck OUT+ (5 V) | ESP32 base 5V terminal and each relay module V+ |
-| Buck OUT− | ESP32 GND and each relay module GND |
+| Buck OUT+ (5 V) | ESP32 base 5V terminal and relay board VCC |
+| Buck OUT− | ESP32 GND and relay board GND |
 
 Follow the markings for IN and OUT on the converter and measure its output with a multimeter before connecting the ESP32 or relays. Feed the regulated output into the base's [5V terminal](https://learn.lonelybinary.com/boards/esp32-s3/powering-the-board). Use the 3V3 terminal for the meter pull-ups. Keep +12 V on the converter input and valve circuit. The 2 A adapter is sized for the listed controller and one or two valve channels, within the expected load of this build.
 
@@ -57,10 +59,13 @@ Read the GPIO numbers on the [screw-terminal base silkscreen](https://learn.lone
 | Meter reed lead 1 | GPIO4 | GPIO6 |
 | Meter reed lead 2 | ESP32 GND | ESP32 GND |
 | Meter pull-up | GPIO4 to 3V3 | GPIO6 to 3V3 |
-| Relay logic input | GPIO5 | GPIO7 |
-| Relay signal pull-down | GPIO5 to GND | GPIO7 to GND |
-| Relay logic ground | ESP32 GND | ESP32 GND |
-| Relay module power for the STEMMA 4409 | Buck OUT+ (5 V) | Buck OUT+ (5 V) |
+| GPIO through 1 kΩ to 2N3904 base | GPIO5 | GPIO7 |
+| 2N3904 collector to relay input | IN1 | IN2 |
+| 2N3904 emitter | Shared GND | Shared GND |
+| 10 kΩ pull-down from GPIO to ground | GPIO5 to GND | GPIO7 to GND |
+| Relay contact bank | Channel 1 | Channel 2 |
+
+Use a single SunFounder board for both channels. Power VCC and GND from the 5 V buck output, and leave the VCC–JD-VCC jumper installed if your board has one. Verify the transistor's base, collector and emitter against its supplier pinout. A high GPIO turns on the transistor, which pulls the relay's active-low input to ground. The ESPHome output therefore stays active-high.
 
 The reed wires can be swapped. The firmware counts contact closures with a 25 ms debounce. Keep the reed cable away from valve power wiring.
 
@@ -81,7 +86,7 @@ The normally open contact applies +12 V to yellow to drive the valve open. Remov
 1. Copy [water-supply.yaml](water-supply.yaml) and [water-supply-channel.yaml](water-supply-channel.yaml) into the ESPHome configuration directory. They use the repository's shared common, sensor and button packages.
 2. Set the existing `wifi_ssid`, `wifi_password`, `domain` and `ap_password` secrets and add `water_supply__encryption_key`. Generate the key with `openssl rand -base64 32`. The native API and OTA share the key. Use ESPHome 2026.11.2 or newer.
 3. For two channels, uncomment the `secondary_supply` include and its indented settings in `water-supply.yaml`. Leave the gallons-per-pulse substitutions at 1.0 for either listed meter. Set the appropriate scale before first use if you change meter models.
-4. Switch off the 12 V supply and disconnect the buck's 5 V feed from the board before connecting a computer for USB flashing. Flash using the board's USB-UART port and add it to the ESPHome integration in Home Assistant. Unplug the USB cable and reconnect the buck feed for normal operation. Bench-test open and close before plumbing it in. Confirm the valve closes after an ESP32 reset while the valve's 12 V supply stays powered.
+4. Switch off the 12 V supply and disconnect the buck's 5 V feed from the board before connecting a computer for USB flashing. Flash using the board's USB-UART port and add it to the ESPHome integration in Home Assistant. Unplug the USB cable and reconnect the buck feed for normal operation. With the valve leads disconnected, confirm the relays stay off at power-up and reset. Bench-test open and close before plumbing it in. Confirm the valve closes after an ESP32 reset while the valve's 12 V supply stays powered.
 5. Briefly jumper each installed meter input to ESP32 GND for roughly half a second to simulate a pulse. Verify the corresponding usage increases by one gallon per closure and no other channel changes. After installation, compare against the meter dial while running several gallons.
 
 ## Reading and operating the device
