@@ -36,6 +36,12 @@ Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit 
 
 [Open the full-size wiring drawing](water-supply-wiring.svg).
 
+### Connected layout
+
+![Connected wiring layout for the main meter and valve, with second-channel pin assignments](water-supply-layout.svg)
+
+[Open the full-size connected layout](water-supply-layout.svg).
+
 ## Power from one 12 V supply
 
 The fused 12 V branch powers the valve actuators and feeds the buck converter. The converter's 5 V output powers the ESP32 and the SunFounder relay board. The relay contacts switch 12 V to each valve's yellow control wire.
