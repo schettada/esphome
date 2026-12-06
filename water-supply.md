@@ -2,14 +2,29 @@
 
 ESPHome configuration for the Lonely Binary ESP32-S3 Gold Edition N16R8 with the FPC screw-terminal base. Home Assistant gets a valve, estimated flow in US gal/min, and cumulative usage in US gallons for each installed channel.
 
-## Parts
+## Parts and purchase links
 
-- [Lonely Binary ESP32-S3 and screw-terminal base](https://lonelybinary.com/en-us/products/esp32-s3-n16r8-dev-board-screw-terminal-base-fpc-port), powered by USB-C.
-- One [DAE AS200U-75P](https://daecontrol.com/wp-content/uploads/2025/02/AS200U-75P-Datasheet-1.6g.pdf) cold-water meter per channel. Its two-wire reed contact produces one pulse per US gallon. Its included couplings are ¾-inch NPT.
-- One [U.S. Solid USS-MSV00203, ¾-inch NPT stainless steel (Amazon)](https://www.amazon.com/dp/B0BQBXS2K1) per channel, with a 12 V DC supply. Select the NPT variant to match NPT plumbing. Size the supply and circuit protection for all actuators that may move together.
-- One active-high, 3.3 V logic-compatible relay module per valve with a normally open dry contact rated for the valve's DC load. The [Adafruit STEMMA 4409](https://www.adafruit.com/product/4409) and its matching three-wire cable are a solder-free option. Use a 4.7–10 kΩ meter pull-up and a 10 kΩ relay signal pull-down per channel. Use an enclosure and strain relief suitable for the installation.
+Choose one meter per channel. Both listed meters use ¾-inch NPT couplings and a two-wire dry-contact reed switch that sends one pulse per US gallon.
 
-**Drinking water and whole-house mains:** U.S. Solid says the original [½-inch brass USS-MSV00214](https://ussolid.com/products/motorized-ball-valve-1-2-brass-electrical-ball-valve-full-port-9-24v-ac-dc-and-3-wire-1-way-setup-by-u-s-solid-html) contains lead and must be kept off drinking-water lines. DAE lists the AS200U-75P as uncertified to NSF 61. The [¾-inch stainless USS-MSV00203](https://ussolid.com/products/motorized-ball-valve-3-4-stainless-steel-electrical-ball-valve-with-manual-function-full-port-9-24v-ac-dc-and-3-wire-setup-by-u-s-solid-html) and DAE's [¾-inch MJ-75](https://daecontrols.com/downloads/MJ-75%20Datasheet%201.2.pdf) are manufacturer-listed NSF 61 options with the same control and pulse interfaces. For a main line, size both parts for the actual pipe and required flow, and use parts and fittings approved for the installation. Retain an accessible manual shutoff.
+| Part | One channel | Two channels | Purchase link |
+| --- | ---: | ---: | --- |
+| Lonely Binary ESP32-S3 N16R8 with FPC screw-terminal base and USB-C cable | 1 | 1 | [Amazon](https://www.amazon.com/dp/B0H3H3FQHL) · [Lonely Binary](https://lonelybinary.com/en-us/products/esp32-s3-n16r8-dev-board-screw-terminal-base-fpc-port) |
+| U.S. Solid USS-MSV00203 stainless valve, ¾-inch NPT, NSF 61 | 1 | 2 | [Amazon](https://www.amazon.com/dp/B0BQBXS2K1) · [U.S. Solid specifications](https://ussolid.com/products/motorized-ball-valve-3-4-stainless-steel-electrical-ball-valve-with-manual-function-full-port-9-24v-ac-dc-and-3-wire-setup-by-u-s-solid-html) |
+| DAE MJ-75n, NSF 61 drinking-water pulse meter | 1 | 2 | [DAE Controls](https://daecontrol.com/product/dae-mj-75n-ntep-nsf61-lead-free-potable-water-meter-3-4-npt-couplings-pulse-output-gallon/) |
+| DAE AS200U-75P, alternative cold-water pulse meter for non-drinking water | 1 | 2 | [Amazon](https://www.amazon.com/dp/B01DAZOQO2) · [DAE specifications](https://daecontrol.com/wp-content/uploads/2025/02/AS200U-75P-Datasheet-1.6g.pdf) |
+| Adafruit STEMMA 4409 active-high relay with normally open dry contact | 1 | 2 | [Adafruit](https://www.adafruit.com/product/4409) |
+| JST-PH 2 mm three-pin relay cable with male leads | 1 | 2 | [Adafruit 3893](https://www.adafruit.com/product/3893) |
+| 10 kΩ resistors, one meter pull-up and one relay signal pull-down per channel | 2 | 4 | [Adafruit 2784, pack of 25](https://www.adafruit.com/product/2784) |
+| 5 V USB-C wall supply for the controller and relay modules | 1 | 1 | [Adafruit 5802](https://www.adafruit.com/product/5802) |
+| Regulated 12 V DC, 1 A supply for the listed valve model | 1 | 1 | [Adafruit 798](https://www.adafruit.com/product/798) |
+| 2.1 mm female DC barrel jack to screw terminals for that supply | 1 | 1 | [Adafruit 368](https://www.adafruit.com/product/368) |
+| Inline ATO fuse holder and 1 A DC fuse for the shared valve supply | 1 set | 1 set | [Littelfuse holder](https://www.digikey.com/en/products/detail/littelfuse-commercial-vehicle-products/FHAC0001LXN/3429239) · [Littelfuse fuse](https://www.digikey.com/en/products/detail/littelfuse-inc/0287001-PXCN/3102551) |
+| Stranded hookup wire and splice connectors | As needed | As needed | [22 AWG wire](https://www.adafruit.com/product/3175) · [WAGO 221-413](https://www.wago.com/us/wire-splicing-connectors/compact-splicing-connector/p/221-413) |
+| Nonmetallic enclosure and cable glands | 1 enclosure, glands as needed | 1 enclosure, glands as needed | [Hammond enclosure example](https://www.hammfg.com/part/1554H2GY) · [PG-7 gland example](https://www.adafruit.com/product/762) |
+
+Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit the controller, relays and connectors, and choose glands to match the cable jackets. Use wire, terminals and circuit protection rated for the installation.
+
+**Drinking water and whole-house mains.** Use the NSF 61 valve and MJ-75n meter listed above. The original [½-inch brass USS-MSV00214](https://ussolid.com/products/motorized-ball-valve-1-2-brass-electrical-ball-valve-full-port-9-24v-ac-dc-and-3-wire-1-way-setup-by-u-s-solid-html) contains lead, and DAE lists the AS200U-75P as uncertified to NSF 61. Fittings, adapters and the manual shutoff depend on your existing pipe size and material. Size these parts for the required flow, use fittings approved for the installation, and retain an accessible manual shutoff. [NSF-listed stainless plumbing fittings](https://info.nsf.org/Certified/PwsComponents/Listings.asp?MaterialType=SS&Standard=061)
 
 ## Wire each channel
 
