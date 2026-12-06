@@ -28,6 +28,12 @@ Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit 
 
 **Drinking water and whole-house mains.** Use the NSF 61 valve and MJ-75n meter listed above. The original [½-inch brass USS-MSV00214](https://ussolid.com/products/motorized-ball-valve-1-2-brass-electrical-ball-valve-full-port-9-24v-ac-dc-and-3-wire-1-way-setup-by-u-s-solid-html) contains lead, and DAE lists the AS200U-75P as uncertified to NSF 61. Fittings, adapters and the manual shutoff depend on your existing pipe size and material. Size these parts for the required flow, use fittings approved for the installation, and retain an accessible manual shutoff. [NSF-listed stainless plumbing fittings](https://info.nsf.org/Certified/PwsComponents/Listings.asp?MaterialType=SS&Standard=061)
 
+## Wiring drawing
+
+![Wiring schematic for the shared power supply, main channel, and optional secondary channel](water-supply-wiring.svg)
+
+[Open the full-size wiring drawing](water-supply-wiring.svg).
+
 ## Power from one 12 V supply
 
 The fused 12 V branch powers the valve actuators and feeds the buck converter. The converter's 5 V output powers the ESP32 and both relay modules. The relay contacts switch 12 V to each valve's yellow control wire.
