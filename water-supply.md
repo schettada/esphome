@@ -30,6 +30,16 @@ Select the valve's NPT variant to match NPT plumbing. Size the enclosure to fit 
 
 **Drinking water and whole-house mains.** Use the NSF 61 valve and MJ-75n meter listed above. The original [½-inch brass USS-MSV00214](https://ussolid.com/products/motorized-ball-valve-1-2-brass-electrical-ball-valve-full-port-9-24v-ac-dc-and-3-wire-1-way-setup-by-u-s-solid-html) contains lead, and DAE lists the AS200U-75P as uncertified to NSF 61. Fittings, adapters and the manual shutoff depend on your existing pipe size and material. Size these parts for the required flow, use fittings approved for the installation, and retain an accessible manual shutoff. [NSF-listed stainless plumbing fittings](https://info.nsf.org/Certified/PwsComponents/Listings.asp?MaterialType=SS&Standard=061)
 
+### Printed enclosure connectors
+
+| Part | One channel | Two channels | Purchase links |
+| --- | ---: | ---: | --- |
+| 5.5 × 2.1 mm female barrel jack, at least 2 A DC | 1 | 1 | [LEIFENY 5.5 × 2.1 mm panel jack](https://www.leifeny.com/shop/4/) · [Amazon search](https://www.amazon.com/s?k=LEIFENY+30PCS+5.5x2.1mm+DC+Power+Jack+3A+24V) |
+| GX12-2 meter bulkhead and matching cable plug | 1 set | 2 sets | [Abra GX12-2 matched set](https://abra-electronics.com/interconnects/connectors/aviation-connectors/gx12-2-pin-12mm-male-and-female-connector-kit.html?sl=en) · [Amazon search](https://www.amazon.com/s?k=GX12-2+12mm+2+pin+panel+mount+plug+socket+pair) |
+| Reverse GX16-3 valve bulkhead with recessed female contacts and matching male cable plug | 1 set | 2 sets | [Renhotec GX16-B-3-S panel socket](https://renhotec-industrial.com/product/gx16-reverse-type-female-socket-solder-silver) · [GX16-A-3-P cable plug](https://renhotec-industrial.com/product/gx16-reverse-type-male-plug-threaded-cable-mount-solder-silver) · [Amazon search](https://www.amazon.com/s?k=reverse+GX16+3+pin+female+panel+socket+male+cable+plug) |
+
+Use the panel barrel jack in place of the barrel-to-screw-terminal adapter when building the printed enclosure. Print the connector test coupon first. Its nominal holes are 8.2 mm for the DC jack, 12.3 mm for the GX12-2 and 16.3 mm for the GX16-3. Match the threaded body and check nut engagement through the 3 mm panel. For the valve, select the three-pin reverse-gender pair so energized case-side contacts are recessed. Disconnect 12 V before unplugging the valve.
+
 ## Wiring drawing
 
 ![Wiring schematic for the shared power supply, main channel, and optional secondary channel](water-supply-wiring.svg)
