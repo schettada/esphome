@@ -1,53 +1,15 @@
-substitutions:
-  device_name: water-softener
-  device_friendly_name: Water Softener
-  device_id: water_softener
-  device_sampling_time: 30s
-  led_gpio: GPIO48
-  num_leds: 1
-  rgb_order: GRB
-  ultrasonic_name: Level
-  ## The height of the sensor from floor in meters
-  sensor_height: 0.88
-
-packages:
-  common: github://schettada/esphome/common.yaml
-  sensors: github://schettada/esphome/sensors.yaml
-  lights: github://schettada/esphome/lights.yaml
-  buttons: github://schettada/esphome/buttons.yaml
-#  vl53l0x: github://schettada/esphome/vl53l0x.yaml
-  ble_proxy: github://schettada/esphome/ble-proxy.yaml
-
+# Water softener tank level sensor and status-light thresholds.
 esphome:
-  name: ${device_name}
-  friendly_name: ${device_friendly_name}
-  name_add_mac_suffix: false
   on_boot:
     priority: -100
     then:
       - delay: 5s
       - component.update: ultrasonic_range
 
-esp32:
-  board: esp32-s3-devkitc-1
-  framework:
-    type: esp-idf
-
-wifi:
-  power_save_mode: none
-  reboot_timeout: 15min
-  ap: {}
-
-api:
-  reboot_timeout: 0s
-  encryption:
-    key: !secret water_softener__encryption_key
-
-# Example configuration entry
 sensor:
   - platform: ultrasonic
     name: ${ultrasonic_name}
-    id: "ultrasonic_range"
+    id: ultrasonic_range
     trigger_pin: GPIO13
     echo_pin: GPIO14
     update_interval: 5min
