@@ -28,7 +28,7 @@ esp32:
 
 api:
   encryption:
-    key: !secret humidifier__encryption_key
+    key: !secret humidifier_encryption_key
 
 i2c:
   sda: ${i2c_sda}

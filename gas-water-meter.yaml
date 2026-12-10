@@ -30,4 +30,4 @@ esp32:
 
 api:
   encryption:
-    key: !secret gas_water_meter__encryption_key
+    key: !secret gas_water_meter_encryption_key
