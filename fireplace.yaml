@@ -20,7 +20,7 @@ esp8266:
 
 api:
   encryption:
-    key: !secret fireplace_encryption_key
+    key: !secret fireplace__encryption_key
 
 # Example configuration entry
 switch:

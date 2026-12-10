@@ -37,4 +37,4 @@ wifi:
 api:
   reboot_timeout: 0s
   encryption:
-    key: !secret water_softener_encryption_key
+    key: !secret water_softener__encryption_key

@@ -39,7 +39,7 @@ esp32:
 
 api:
   encryption:
-    key: !secret aio_encryption_key
+    key: !secret aio__encryption_key
 
 debug:
   update_interval: 30s
