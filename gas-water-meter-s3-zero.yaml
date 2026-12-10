@@ -1,0 +1,38 @@
+# Waveshare ESP32-S3-Zero alternative for gas/water meter RF scanner.
+# The shared package uses radio_gdo0 for both CC1101 GDO0 and remote_receiver.
+# IMPORTANT: verify the Ebyte kit's physical GDO0/header routing; its manual
+# labels header pin 9 (PC0) as module reset, while the supplied wiring note
+# maps it as GDO0. Do not assume that kit pin 9 is GDO0 without confirmation.
+substitutions:
+  device_name: gas-water-meter-s3-zero
+  device_friendly_name: Gas and Water Meter S3 Zero
+  device_id: gas_water_meter_s3_zero
+  gas_target_id: "80492423"
+  gas_neighbor_id: "75636035"
+  water_meter_id: "1482366238"
+  scan_dwell: 12s
+  spi_clk: GPIO10
+  spi_miso: GPIO12
+  spi_mosi: GPIO11
+  radio_cs: GPIO13
+  radio_gdo0: GPIO9
+
+packages:
+  common: github://schettada/esphome/common.yaml
+  sensors: github://schettada/esphome/sensors.yaml
+  buttons: github://schettada/esphome/buttons.yaml
+  gas_water_meter: github://schettada/esphome/gas-water-meter-package.yaml
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${device_friendly_name}
+  name_add_mac_suffix: false
+
+esp32:
+  board: esp32-s3-devkitc-1
+  framework:
+    type: esp-idf
+
+api:
+  encryption:
+    key: !secret gas_water_meter_s3_zero__encryption_key

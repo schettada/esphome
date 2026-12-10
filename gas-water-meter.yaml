@@ -10,6 +10,7 @@ substitutions:
   spi_miso: GPIO19
   spi_mosi: GPIO23
   radio_cs: GPIO5
+  # CC1101 GDO0 / receiver-data signal on the ESP32 DevKit
   radio_gdo0: GPIO21
 
 packages:
