@@ -1,0 +1,310 @@
+# Device-specific gas and Neptune R900 water meter RF scanner.
+# One CC1101 scans 25 gas candidates and the 50-channel R900 sequence.
+# This is a discovery scan; the full cycle is 15 minutes at 12 s per frequency.
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - delay: 1s
+      - script.execute: ${device_id}_scan_next
+
+external_components:
+  - source: github://juanboro/esphome-rtl_433-decoder
+    components: [rtl_433]
+
+spi:
+  clk_pin: ${spi_clk}
+  miso_pin: ${spi_miso}
+  mosi_pin: ${spi_mosi}
+
+cc1101:
+  id: ${device_id}_radio
+  cs_pin: ${radio_cs}
+  gdo0_pin:
+    number: ${radio_gdo0}
+    allow_other_uses: true
+  frequency: 903MHz
+  modulation_type: ASK/OOK
+  symbol_rate: 32768
+  filter_bandwidth: 650kHz
+  output_power: 10
+  dc_blocking_filter: true
+
+remote_receiver:
+  id: ${device_id}_rf_receiver
+  pin:
+    number: ${radio_gdo0}
+    allow_other_uses: true
+  dump: []
+  tolerance: 50%
+  filter: 4us
+  idle: 4ms
+  buffer_size: 10kb
+
+globals:
+  - id: ${device_id}_scan_index
+    type: int
+    restore_value: no
+    initial_value: "-1"
+  - id: ${device_id}_current_freq_mhz
+    type: float
+    restore_value: no
+    initial_value: "903.0"
+  - id: ${device_id}_last_rx_ms
+    type: uint32_t
+    restore_value: no
+    initial_value: "0"
+
+script:
+  - id: ${device_id}_scan_next
+    mode: restart
+    then:
+      - lambda: |-
+          static const float scan_freqs[75] = {
+            903.000000,
+            911.219042,
+            916.036648,
+            904.000000,
+            912.529762,
+            917.347368,
+            905.000000,
+            915.381288,
+            918.658088,
+            906.000000,
+            911.874402,
+            916.692008,
+            907.000000,
+            913.185122,
+            918.002728,
+            908.000000,
+            911.350114,
+            916.167720,
+            909.000000,
+            912.660834,
+            917.478440,
+            910.000000,
+            915.512360,
+            918.789160,
+            911.000000,
+            912.005474,
+            916.823080,
+            912.000000,
+            914.857000,
+            918.133800,
+            913.000000,
+            911.481186,
+            916.298792,
+            914.000000,
+            912.791906,
+            917.609512,
+            915.000000,
+            915.643432,
+            918.920232,
+            916.000000,
+            912.136546,
+            916.954152,
+            917.000000,
+            914.988072,
+            918.264872,
+            918.000000,
+            911.612258,
+            916.429864,
+            919.000000,
+            912.922978,
+            917.740584,
+            920.000000,
+            915.774504,
+            919.051304,
+            921.000000,
+            912.267618,
+            917.085224,
+            922.000000,
+            915.119144,
+            918.395944,
+            923.000000,
+            911.087970,
+            915.905576,
+            924.000000,
+            912.398690,
+            917.216296,
+            925.000000,
+            915.250216,
+            918.527016,
+            926.000000,
+            911.743330,
+            916.560936,
+            927.000000,
+            913.054050,
+            917.871656,
+          };
+          id(${device_id}_scan_index) = (id(${device_id}_scan_index) + 1) % 75;
+          float f = scan_freqs[id(${device_id}_scan_index)];
+          id(${device_id}_current_freq_mhz) = f;
+          id(${device_id}_active_frequency).publish_state(f);
+          id(${device_id}_radio).set_frequency(f * 1e6f);
+          id(${device_id}_radio).begin_rx();
+          ESP_LOGI("scanner", "scan %d/75: %.6f MHz", id(${device_id}_scan_index) + 1, f);
+
+interval:
+  - interval: ${scan_dwell}
+    then:
+      - script.execute: ${device_id}_scan_next
+
+rtl_433:
+  id: ${device_id}_rtl433
+  receiver_id: ${device_id}_rf_receiver
+  on_json_message:
+    then:
+      - lambda: |-
+          const char *model = x["model"] | "unknown";
+          uint32_t meter_id = x["id"] | 0u;
+          float freq = id(${device_id}_current_freq_mhz);
+          id(${device_id}_last_rx_ms) = millis();
+          std::string raw_json;
+          serializeJson(x, raw_json);
+          std::string summary = str_sprintf("%.6f MHz | %s | id=%u", freq, model, meter_id);
+          id(${device_id}_last_discovery).publish_state(summary);
+          id(${device_id}_raw_json_sensor).publish_state(raw_json);
+          ESP_LOGI("meter_rx", "%s | %s", summary.c_str(), raw_json.c_str());
+
+          const bool gas_model = (strstr(model, "SCM") != nullptr) || (strstr(model, "ERT") != nullptr);
+          if (gas_model) {
+            float raw = 0.0f;
+            if (!x["Consumption"].isNull()) raw = x["Consumption"].as<float>();
+            else if (!x["consumption_data"].isNull()) raw = x["consumption_data"].as<float>();
+            else if (!x["consumption"].isNull()) raw = x["consumption"].as<float>();
+            float cf = raw * 100.0f;
+            if (meter_id == ${gas_target_id}) {
+              id(${device_id}_gas_ccf).publish_state(raw);
+              id(${device_id}_gas_total).publish_state(cf);
+              id(${device_id}_gas_last_match).publish_state(summary);
+            } else if (meter_id == ${gas_neighbor_id} || meter_id == 75638063u) {
+              id(${device_id}_neighbor_last_match).publish_state(summary);
+            }
+            return;
+          }
+
+          if (strcmp(model, "Neptune-R900") != 0 || meter_id != ${water_meter_id}) return;
+          if (!x["consumption"].isNull()) {
+            uint32_t raw = (uint32_t)(x["consumption"].as<double>() + 0.5);
+            id(${device_id}_water_raw).publish_state((float)raw);
+            uint32_t bcd = raw & 0x00FFFFFF;
+            uint32_t decoded = 0;
+            bool bad_bcd = false;
+            for (int i = 5; i >= 0; --i) {
+              uint32_t digit = (bcd >> (i * 4)) & 0x0F;
+              if (digit > 9) bad_bcd = true;
+              decoded = decoded * 10 + digit;
+            }
+            if (!bad_bcd) {
+              float scale = id(${device_id}_gallon_scale).state;
+              float offset = id(${device_id}_gallon_offset).state;
+              if (std::isnan(scale) || scale < 1.0f) scale = 10.0f;
+              if (std::isnan(offset)) offset = 0.0f;
+              float gallons = decoded * scale + offset;
+              id(${device_id}_water_total).publish_state(gallons);
+            } else {
+              ESP_LOGW("meter_rx", "invalid BCD water counter: %u", raw);
+            }
+          }
+          if (!x["leak"].isNull()) id(${device_id}_water_leak).publish_state(x["leak"].as<float>());
+          if (!x["backflow"].isNull()) id(${device_id}_water_backflow).publish_state(x["backflow"].as<float>());
+          id(${device_id}_water_last_match).publish_state(summary);
+
+number:
+  - platform: template
+    id: ${device_id}_gallon_scale
+    name: "Water Gallon Scale"
+    min_value: 1
+    max_value: 100
+    step: 1
+    initial_value: 10
+    optimistic: true
+    restore_value: true
+    mode: box
+  - platform: template
+    id: ${device_id}_gallon_offset
+    name: "Water Gallon Offset"
+    min_value: -500
+    max_value: 500
+    step: 1
+    initial_value: 50
+    optimistic: true
+    restore_value: true
+    mode: box
+
+sensor:
+  - platform: template
+    id: ${device_id}_active_frequency
+    name: "Active Scan Frequency"
+    unit_of_measurement: MHz
+    accuracy_decimals: 6
+    update_interval: never
+  - platform: template
+    id: ${device_id}_gas_ccf
+    name: "Gas Meter Consumption CCF"
+    unit_of_measurement: CCF
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_gas_total
+    name: "Gas Meter Total Consumption"
+    unit_of_measurement: "ft³"
+    device_class: gas
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_water_raw
+    name: "Water Meter Raw Consumption"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_water_total
+    name: "Water Meter Total Consumption"
+    unit_of_measurement: gal
+    device_class: water
+    state_class: total_increasing
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_water_leak
+    name: "Water Meter Leak Flag"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_water_backflow
+    name: "Water Meter Backflow Flag"
+    accuracy_decimals: 0
+    update_interval: never
+  - platform: template
+    id: ${device_id}_seconds_since_packet
+    name: "Seconds Since Last RF Packet"
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      if (id(${device_id}_last_rx_ms) == 0) return {};
+      return (millis() - id(${device_id}_last_rx_ms)) / 1000.0f;
+
+text_sensor:
+  - platform: template
+    id: ${device_id}_last_discovery
+    name: "Last RF Discovery"
+    icon: mdi:radio
+  - platform: template
+    id: ${device_id}_raw_json_sensor
+    name: "Last RF Raw JSON"
+    icon: mdi:code-json
+  - platform: template
+    id: ${device_id}_gas_last_match
+    name: "Gas Meter Last Match"
+    icon: mdi:meter-gas
+  - platform: template
+    id: ${device_id}_neighbor_last_match
+    name: "Neighbor Gas Meter Last Match"
+    icon: mdi:home-account
+  - platform: template
+    id: ${device_id}_water_last_match
+    name: "Water Meter Last Match"
+    icon: mdi:water

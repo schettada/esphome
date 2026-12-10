@@ -1,0 +1,33 @@
+substitutions:
+  device_name: gas-water-meter
+  device_friendly_name: Gas and Water Meter
+  device_id: gas_water_meter
+  gas_target_id: "80492423"
+  gas_neighbor_id: "75636035"
+  water_meter_id: "1482366238"
+  scan_dwell: 12s
+  spi_clk: GPIO18
+  spi_miso: GPIO19
+  spi_mosi: GPIO23
+  radio_cs: GPIO5
+  radio_gdo0: GPIO21
+
+packages:
+  common: github://schettada/esphome/common.yaml
+  sensors: github://schettada/esphome/sensors.yaml
+  buttons: github://schettada/esphome/buttons.yaml
+  gas_water_meter: github://schettada/esphome/gas-water-meter-package.yaml
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${device_friendly_name}
+  name_add_mac_suffix: false
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+api:
+  encryption:
+    key: !secret gas_water_meter__encryption_key
