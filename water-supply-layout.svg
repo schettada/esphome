@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 925" width="1280" height="925" role="img" aria-labelledby="title desc">
+<title id="title">Water supply controller wiring layout</title>
+<desc id="desc">Connected layout of one water meter and one valve with fused 12 V distribution, a 5 V buck converter and a transistor-driven SunFounder relay. An optional second channel uses the same wiring with GPIO6, GPIO7 and relay channel 2.</desc>
+<style>text{font-family:system-ui,sans-serif;fill:#183149}.title{font-size:31px;font-weight:750}.heading{font-size:20px;font-weight:720}.pin{font-size:15px;font-weight:620}.small{font-size:13px;fill:#3e536a}.note{font-size:15px;fill:#3e536a}.box{fill:#fff;stroke:#aebcce;stroke-width:1.6}.panel{fill:#f1f6fb;stroke:#cfdae6;stroke-width:1.5}.res{fill:#fff;stroke:#334155;stroke-width:1.7}.wire{fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.dot{fill:currentColor}.ground{color:#475569}.v12{color:#ba3038}.v5{color:#b45c08}.v3{color:#8544b7}.meter{color:#137864}.drive{color:#2168af}.switched{color:#9c6805}</style>
+<rect width="1280" height="925" fill="white"/>
+<text x="36" y="45" class="title" text-anchor="start">Water supply controller · wiring layout</text>
+<text x="36" y="72" class="note" text-anchor="start">Lonely Binary ESP32-S3  /  SunFounder 2C-5V relay  /  U.S. Solid USS-MSV00203 valve</text>
+<rect x="36" y="151" width="205" height="123" rx="13" class="box"/>
+<text x="51" y="185" class="heading" text-anchor="start">12 V wall adapter</text>
+<text x="51" y="207" class="small" text-anchor="start">2 A · center-positive</text>
+<text x="225" y="227" class="pin" text-anchor="end">+12 V</text>
+<text x="225" y="252" class="pin" text-anchor="end">DC −</text>
+<rect x="36" y="342" width="205" height="186" rx="13" class="box"/>
+<text x="51" y="372" class="heading" text-anchor="start">PlusRoc buck</text>
+<text x="51" y="392" class="small" text-anchor="start">Fixed 5 V output</text>
+<text x="225" y="425" class="pin" text-anchor="end">IN+</text>
+<text x="225" y="455" class="pin" text-anchor="end">IN−</text>
+<text x="225" y="484" class="pin" text-anchor="end">OUT+ · 5 V</text>
+<text x="225" y="512" class="pin" text-anchor="end">OUT−</text>
+<rect x="376" y="150" width="310" height="253" rx="13" class="box"/>
+<text x="394" y="182" class="heading" text-anchor="start">ESP32-S3 screw-terminal base</text>
+<text x="394" y="210" class="pin" text-anchor="start">5V IN</text>
+<text x="394" y="235" class="pin" text-anchor="start">GND</text>
+<text x="669" y="258" class="pin" text-anchor="end">3V3 OUT</text>
+<text x="669" y="320" class="pin" text-anchor="end">GPIO4 · meter</text>
+<text x="394" y="372" class="pin" text-anchor="start">GPIO5 · relay</text>
+<rect x="985" y="239" width="255" height="113" rx="13" class="box"/>
+<text x="1001" y="271" class="heading" text-anchor="start">DAE water meter</text>
+<text x="1001" y="320" class="pin" text-anchor="start">Reed lead 1</text>
+<text x="1001" y="343" class="pin" text-anchor="start">Reed lead 2</text>
+<rect x="665" y="494" width="255" height="154" rx="13" class="box"/>
+<text x="684" y="526" class="heading" text-anchor="start">SunFounder 2C-5V</text>
+<text x="684" y="548" class="small" text-anchor="start">Channel 1 · active-low input</text>
+<text x="682" y="571" class="pin" text-anchor="start">VCC</text>
+<text x="682" y="600" class="pin" text-anchor="start">IN1</text>
+<text x="682" y="628" class="pin" text-anchor="start">GND</text>
+<text x="903" y="571" class="pin" text-anchor="end">COM1</text>
+<text x="903" y="600" class="pin" text-anchor="end">NO1</text>
+<text x="903" y="627" class="small" text-anchor="end">NC1 · unused</text>
+<rect x="1005" y="494" width="235" height="157" rx="13" class="box"/>
+<text x="1022" y="526" class="heading" text-anchor="start">Motorized ball valve</text>
+<text x="1022" y="548" class="small" text-anchor="start">USS-MSV00203 · 3-wire</text>
+<text x="1223" y="571" class="pin" text-anchor="end">RED · constant +12 V</text>
+<text x="1022" y="600" class="pin" text-anchor="start">YELLOW · control</text>
+<text x="1223" y="630" class="pin" text-anchor="end">BLUE · DC return</text>
+<rect x="374" y="488" width="206" height="160" rx="13" class="panel"/>
+<text x="390" y="518" class="heading" text-anchor="start">Relay driver</text>
+<text x="390" y="539" class="small" text-anchor="start">2N3904 NPN</text>
+<text x="438" y="504" class="small" text-anchor="start">B</text>
+<text x="563" y="600" class="pin" text-anchor="end">C · collector</text>
+<text x="468" y="633" class="pin" text-anchor="middle">E · emitter</text>
+<path d="M241 222 H267 V111 H289" class="wire v12"/>
+<rect x="289" y="103" width="67" height="16" rx="2" class="res"/>
+<text x="322.5" y="94" class="small" text-anchor="middle">2 A fuse</text>
+<path d="M356 111 H1255 V566 H1240 M282 420 H241 M282 420 V111 M938 111 V566 H920" class="wire v12"/>
+<circle cx="282" cy="111" r="5" class="dot v12"/>
+<circle cx="938" cy="111" r="5" class="dot v12"/>
+<text x="748" y="102" class="pin" text-anchor="start">Fused +12 V</text>
+<path d="M241 247 H257 V281" class="wire ground"/>
+<path d="M257 281 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M241 450 H265 V456" class="wire ground"/>
+<path d="M265 456 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M241 507 H276 V526" class="wire ground"/>
+<path d="M276 526 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M241 479 H330 V205 H376 M330 479 V675 H636 V566 H665" class="wire v5"/>
+<circle cx="330" cy="479" r="5" class="dot v5"/>
+<text x="337" y="465" class="small" text-anchor="start">5 V</text>
+<path d="M376 230 H352 V251" class="wire ground"/>
+<path d="M352 251 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M686 253 H731 V315" class="wire v3"/>
+<rect x="723" y="268" width="16" height="30" rx="2" class="res"/>
+<text x="747" y="288" class="small" text-anchor="start">10 kΩ pull-up</text>
+<path d="M686 315 H985" class="wire meter"/>
+<circle cx="731" cy="315" r="5" class="dot meter"/>
+<path d="M985 338 H962 V362" class="wire ground"/>
+<path d="M962 362 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M376 367 H354 V441 H426 V446" class="wire drive"/>
+<rect x="418" y="446" width="16" height="25" rx="2" class="res"/>
+<text x="439" y="465" class="small" text-anchor="start">1 kΩ</text>
+<path d="M426 471 V488" class="wire drive"/>
+<path d="M354 441 H286 V555 H288" class="wire drive"/>
+<circle cx="354" cy="441" r="5" class="dot drive"/>
+<rect x="288" y="547" width="50" height="16" rx="2" class="res"/>
+<text x="313" y="538" class="small" text-anchor="middle">10 kΩ</text>
+<path d="M338 555 V578" class="wire ground"/>
+<path d="M338 578 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M580 595 H665" class="wire drive"/>
+<path d="M477 648 V675" class="wire ground"/>
+<path d="M477 675 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M665 623 H653 V640" class="wire ground"/>
+<path d="M653 640 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<path d="M920 595 H1005" class="wire switched"/>
+<path d="M1240 625 H1255 V654" class="wire ground"/>
+<path d="M1255 654 v13 m-10 0 h20 m-16 5 h12 m-9 5 h6" class="wire ground"/>
+<circle cx="241" cy="222" r="5" class="dot v12"/>
+<circle cx="241" cy="247" r="5" class="dot ground"/>
+<circle cx="241" cy="420" r="5" class="dot v12"/>
+<circle cx="241" cy="450" r="5" class="dot ground"/>
+<circle cx="241" cy="479" r="5" class="dot v5"/>
+<circle cx="241" cy="507" r="5" class="dot ground"/>
+<circle cx="376" cy="205" r="5" class="dot v5"/>
+<circle cx="376" cy="230" r="5" class="dot ground"/>
+<circle cx="376" cy="367" r="5" class="dot drive"/>
+<circle cx="686" cy="253" r="5" class="dot v3"/>
+<circle cx="686" cy="315" r="5" class="dot meter"/>
+<circle cx="985" cy="315" r="5" class="dot meter"/>
+<circle cx="985" cy="338" r="5" class="dot ground"/>
+<circle cx="426" cy="488" r="5" class="dot drive"/>
+<circle cx="580" cy="595" r="5" class="dot drive"/>
+<circle cx="477" cy="648" r="5" class="dot ground"/>
+<circle cx="665" cy="566" r="5" class="dot v5"/>
+<circle cx="665" cy="595" r="5" class="dot drive"/>
+<circle cx="665" cy="623" r="5" class="dot ground"/>
+<circle cx="920" cy="566" r="5" class="dot v12"/>
+<circle cx="920" cy="595" r="5" class="dot switched"/>
+<circle cx="1005" cy="595" r="5" class="dot switched"/>
+<circle cx="1240" cy="566" r="5" class="dot v12"/>
+<circle cx="1240" cy="625" r="5" class="dot ground"/>
+<rect x="36" y="730" width="1204" height="151" rx="13" class="panel"/>
+<text x="55" y="760" class="heading" text-anchor="start">Optional second channel</text>
+<text x="55" y="786" class="note" text-anchor="start">Duplicate the meter pull-up and transistor driver. Use GPIO6 for the second meter and GPIO7 for the second driver.</text>
+<text x="55" y="811" class="note" text-anchor="start">Use IN2, COM2 and NO2 on the same relay board. Tie the second valve’s red lead to fused +12 V and blue to DC −.</text>
+<text x="55" y="836" class="note" text-anchor="start">All ground symbols share the DC return. Wire junctions have a dot. GPIO4 is on the right screw block.</text>
+<text x="55" y="861" class="note" text-anchor="start">The valve’s red and blue leads stay powered. NO switches only yellow. Leave both NC contacts unwired.</text>
+<text x="36" y="905" class="small" text-anchor="start">Main channel shown. Check the markings on your actual converter, transistor and relay board before connecting power.</text>
+</svg>

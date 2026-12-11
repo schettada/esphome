@@ -1,0 +1,74 @@
+# Include once per valve and pulse meter, with a unique channel_id.
+
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - pulse_meter.set_total_pulses:
+          id: ${channel_id}_flow
+          value: !lambda return id(${channel_id}_saved_pulses);
+      - valve.template.publish:
+          id: ${channel_id}_valve
+          state: CLOSED
+
+globals:
+  - id: ${channel_id}_saved_pulses
+    type: uint32_t
+    restore_value: true
+    initial_value: '0'
+
+sensor:
+  - platform: pulse_meter
+    id: ${channel_id}_flow
+    name: "${channel_name} Flow"
+    pin:
+      number: ${meter_gpio}
+      mode:
+        input: true
+        pullup: true
+      inverted: true
+    internal_filter: 25ms
+    internal_filter_mode: PULSE
+    timeout: 3min
+    unit_of_measurement: "gal/min"
+    device_class: volume_flow_rate
+    state_class: measurement
+    accuracy_decimals: 2
+    filters:
+      - multiply: ${gallons_per_pulse}
+    total:
+      name: "${channel_name} Water Usage"
+      unit_of_measurement: "gal"
+      device_class: water
+      state_class: total_increasing
+      accuracy_decimals: 2
+      filters:
+        - multiply: ${gallons_per_pulse}
+      on_raw_value:
+        then:
+          - lambda: |-
+              // The meter publishes zero during setup before the saved count is restored.
+              const auto pulses = static_cast<uint32_t>(x);
+              if (pulses > id(${channel_id}_saved_pulses)) {
+                id(${channel_id}_saved_pulses) = pulses;
+              }
+
+switch:
+  - platform: gpio
+    id: ${channel_id}_valve_relay
+    pin: ${valve_gpio}
+    internal: true
+    restore_mode: ALWAYS_OFF
+
+valve:
+  - platform: template
+    name: "${channel_name} Valve"
+    id: ${channel_id}_valve
+    device_class: water
+    assumed_state: true
+    optimistic: true
+    restore_mode: NO_RESTORE
+    open_action:
+      - switch.turn_on: ${channel_id}_valve_relay
+    close_action:
+      - switch.turn_off: ${channel_id}_valve_relay

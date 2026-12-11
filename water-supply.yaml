@@ -1,0 +1,64 @@
+substitutions:
+  device_name: water-supply
+  device_friendly_name: Water Supply
+  device_id: water_supply
+  main_meter_gpio: GPIO4
+  main_valve_gpio: GPIO5
+  main_gallons_per_pulse: "1.0"
+  secondary_meter_gpio: GPIO6
+  secondary_valve_gpio: GPIO7
+  secondary_gallons_per_pulse: "1.0"
+
+packages:
+  common: github://schettada/esphome/common.yaml
+  sensors: github://schettada/esphome/sensors.yaml
+  buttons: github://schettada/esphome/buttons.yaml
+  main_supply: !include
+    file: water-supply-channel.yaml
+    vars:
+      channel_id: ${device_id}_main
+      channel_name: Main
+      meter_gpio: ${main_meter_gpio}
+      valve_gpio: ${main_valve_gpio}
+      gallons_per_pulse: ${main_gallons_per_pulse}
+  # Uncomment to install a second valve and meter.
+  # secondary_supply: !include
+  #   file: water-supply-channel.yaml
+  #   vars:
+  #     channel_id: ${device_id}_secondary
+  #     channel_name: Secondary
+  #     meter_gpio: ${secondary_meter_gpio}
+  #     valve_gpio: ${secondary_valve_gpio}
+  #     gallons_per_pulse: ${secondary_gallons_per_pulse}
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${device_friendly_name}
+  name_add_mac_suffix: false
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+psram:
+  mode: octal
+  speed: 80MHz
+
+wifi:
+  reboot_timeout: 0s
+
+api:
+  reboot_timeout: 0s
+  encryption:
+    key: !secret water_supply__encryption_key
+
+ota:
+  - id: !extend ota_esphome
+    encryption: {}
+
+web_server: !remove
+
+preferences:
+  flash_write_interval: 1min
