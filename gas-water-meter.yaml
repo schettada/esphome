@@ -2,9 +2,9 @@ substitutions:
   device_name: gas-water-meter
   device_friendly_name: Gas and Water Meter
   device_id: gas_water_meter
-  # Discovery mode: do not assume the IDs from the example config are ours.
-  # Leave these disabled until our own meters are decoded and confirmed.
-  gas_target_id: "0"
+  # Our gas meter identified from the decoded SCMplus packet.
+  gas_target_id: "130814237"
+  # Keep neighbor and water targeting disabled until our own IDs are found.
   gas_neighbor_id: "0"
   water_meter_id: "0"
   scan_dwell: 12s

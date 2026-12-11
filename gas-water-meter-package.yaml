@@ -173,10 +173,13 @@ rtl_433:
             if (!x["Consumption"].isNull()) raw = x["Consumption"].as<float>();
             else if (!x["consumption_data"].isNull()) raw = x["consumption_data"].as<float>();
             else if (!x["consumption"].isNull()) raw = x["consumption"].as<float>();
-            float cf = raw * 100.0f;
+            // SCMplus gas counters are commonly reported in cubic feet.
+            // Publish the raw counter as ft³ and CCF as ft³ / 100.
+            float cubic_feet = raw;
+            float ccf = cubic_feet / 100.0f;
             if (${gas_target_id} != 0u && meter_id == ${gas_target_id}) {
-              id(${device_id}_gas_ccf).publish_state(raw);
-              id(${device_id}_gas_total).publish_state(cf);
+              id(${device_id}_gas_ccf).publish_state(ccf);
+              id(${device_id}_gas_total).publish_state(cubic_feet);
               id(${device_id}_gas_last_match).publish_state(summary);
             } else if (${gas_neighbor_id} != 0u && meter_id == ${gas_neighbor_id}) {
               id(${device_id}_neighbor_last_match).publish_state(summary);
