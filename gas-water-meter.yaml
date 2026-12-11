@@ -2,9 +2,11 @@ substitutions:
   device_name: gas-water-meter
   device_friendly_name: Gas and Water Meter
   device_id: gas_water_meter
-  gas_target_id: "80492423"
-  gas_neighbor_id: "75636035"
-  water_meter_id: "1482366238"
+  # Discovery mode: do not assume the IDs from the example config are ours.
+  # Leave these disabled until our own meters are decoded and confirmed.
+  gas_target_id: "0"
+  gas_neighbor_id: "0"
+  water_meter_id: "0"
   scan_dwell: 12s
   spi_clk: GPIO18
   spi_miso: GPIO19

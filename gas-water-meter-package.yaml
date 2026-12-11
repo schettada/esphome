@@ -174,17 +174,17 @@ rtl_433:
             else if (!x["consumption_data"].isNull()) raw = x["consumption_data"].as<float>();
             else if (!x["consumption"].isNull()) raw = x["consumption"].as<float>();
             float cf = raw * 100.0f;
-            if (meter_id == ${gas_target_id}) {
+            if (${gas_target_id} != 0u && meter_id == ${gas_target_id}) {
               id(${device_id}_gas_ccf).publish_state(raw);
               id(${device_id}_gas_total).publish_state(cf);
               id(${device_id}_gas_last_match).publish_state(summary);
-            } else if (meter_id == ${gas_neighbor_id} || meter_id == 75638063u) {
+            } else if (${gas_neighbor_id} != 0u && meter_id == ${gas_neighbor_id}) {
               id(${device_id}_neighbor_last_match).publish_state(summary);
             }
             return;
           }
 
-          if (strcmp(model, "Neptune-R900") != 0 || meter_id != ${water_meter_id}) return;
+          if (strcmp(model, "Neptune-R900") != 0 || ${water_meter_id} == 0u || meter_id != ${water_meter_id}) return;
           if (!x["consumption"].isNull()) {
             uint32_t raw = (uint32_t)(x["consumption"].as<double>() + 0.5);
             id(${device_id}_water_raw).publish_state((float)raw);
