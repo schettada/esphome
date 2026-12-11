@@ -1,7 +1,7 @@
 substitutions:
-  device_name: gas-water-meter
-  device_friendly_name: Gas and Water Meter
-  device_id: gas_water_meter
+  device_name: utility-meter
+  device_friendly_name: Utility Meter
+  device_id: utility_meter
   # Our gas meter identified from the decoded SCMplus packet.
   gas_target_id: "130814237"
   # Keep neighbor and water targeting disabled until confirmed from RF logs.
@@ -19,7 +19,7 @@ packages:
   common: github://schettada/esphome/common.yaml
   sensors: github://schettada/esphome/sensors.yaml
   buttons: github://schettada/esphome/buttons.yaml
-  gas_water_meter: github://schettada/esphome/gas-water-meter-package.yaml
+  utility_meter: github://schettada/esphome/utility-meter-package.yaml
 
 esphome:
   name: ${device_name}
@@ -33,4 +33,4 @@ esp32:
 
 api:
   encryption:
-    key: !secret gas_water_meter__encryption_key
+    key: !secret utility_meter__encryption_key

@@ -1,4 +1,4 @@
-# Device-specific gas and Neptune R900 water meter RF scanner.
+# Utility Meter RF scanner for SCMplus gas and Neptune R900 water packets.
 # One CC1101 scans 29 general 1-MHz points from 900–928 MHz plus the
 # 50-channel R900 sequence. Frequencies above 928 MHz exceed CC1101 range.
 # This discovery scan uses 12 s per frequency; it is not NIC 511 decoding.
