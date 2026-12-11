@@ -4,7 +4,7 @@ substitutions:
   device_id: gas_water_meter
   # Our gas meter identified from the decoded SCMplus packet.
   gas_target_id: "130814237"
-  # Keep neighbor and water targeting disabled until our own IDs are found.
+  # Keep neighbor and water targeting disabled until confirmed from RF logs.
   gas_neighbor_id: "0"
   water_meter_id: "0"
   scan_dwell: 12s

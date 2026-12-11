@@ -1,6 +1,7 @@
 # Device-specific gas and Neptune R900 water meter RF scanner.
-# One CC1101 scans 25 gas candidates and the 50-channel R900 sequence.
-# This is a discovery scan; the full cycle is 15 minutes at 12 s per frequency.
+# One CC1101 scans 29 general 1-MHz points from 900–928 MHz plus the
+# 50-channel R900 sequence. Frequencies above 928 MHz exceed CC1101 range.
+# This discovery scan uses 12 s per frequency; it is not NIC 511 decoding.
 esphome:
   on_boot:
     priority: -100
@@ -60,7 +61,10 @@ script:
     mode: restart
     then:
       - lambda: |-
-          static const float scan_freqs[75] = {
+          static const float scan_freqs[79] = {
+            900.000000,
+            901.000000,
+            902.000000,
             903.000000,
             911.219042,
             916.036648,
@@ -136,14 +140,15 @@ script:
             927.000000,
             913.054050,
             917.871656,
+            928.000000,
           };
-          id(${device_id}_scan_index) = (id(${device_id}_scan_index) + 1) % 75;
+          id(${device_id}_scan_index) = (id(${device_id}_scan_index) + 1) % 79;
           float f = scan_freqs[id(${device_id}_scan_index)];
           id(${device_id}_current_freq_mhz) = f;
           id(${device_id}_active_frequency).publish_state(f);
           id(${device_id}_radio).set_frequency(f * 1e6f);
           id(${device_id}_radio).begin_rx();
-          ESP_LOGI("scanner", "scan %d/75: %.6f MHz", id(${device_id}_scan_index) + 1, f);
+          ESP_LOGI("scanner", "scan %d/79: %.6f MHz", id(${device_id}_scan_index) + 1, f);
 
 interval:
   - interval: ${scan_dwell}
