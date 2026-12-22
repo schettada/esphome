@@ -23,7 +23,7 @@ jobs:
     outputs:
       devices: ${{ steps.devices.outputs.list }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - id: devices
@@ -42,7 +42,7 @@ jobs:
     env:
       DEVICE: ${{ matrix.device }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Stage local packages and dummy secrets
@@ -50,7 +50,7 @@ jobs:
           python3 development/prepare.py stage
           mkdir -p .ci-cache
       - name: Restore ESPHome toolchain cache
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: .ci-cache
           key: esphome-${{ runner.os }}-${{ runner.arch }}-${{ env.ESPHOME_VERSION }}-${{ matrix.device }}-v1
