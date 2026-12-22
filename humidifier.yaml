@@ -7,6 +7,8 @@
 # - Auto mode: outdoor-reset table pushes computed values into it
 #   (on outdoor-temp change, on switching to Auto, on Set Auto press).
 # The 10s hygrostat only ever reads the Target number.
+# Central Humidifier is a persistent seasonal enable; the relay is internal.
+# Disabling the master immediately shuts off the relay, regardless of mode.
 globals:
   - id: ${device_id}_hum_mode_str
     type: std::string
@@ -111,14 +113,27 @@ binary_sensor:
     filters:
       - delayed_on: ${heat_start_delay}
       - delayed_off: ${heat_stop_hold}
+  - platform: template
+    name: "Humidifier Running"
+    id: ${device_id}_running
+    icon: mdi:water-percent
+    lambda: 'return id(${device_id}_relay).state;'
 
 switch:
+  - platform: template
+    name: "Central Humidifier"
+    id: ${device_id}_enabled
+    icon: mdi:air-humidifier
+    optimistic: true
+    restore_mode: RESTORE_DEFAULT_OFF
+    turn_off_action:
+      - switch.turn_off: ${device_id}_relay
   - platform: gpio
     pin:
       number: ${relay_gpio}
       inverted: true
     id: ${device_id}_relay
-    name: "${device_friendly_name}"
+    internal: true
     restore_mode: ALWAYS_OFF
 
 select:
@@ -164,6 +179,10 @@ interval:
   - interval: 10s
     then:
       - lambda: |-
+          if (!id(${device_id}_enabled).state) {
+            id(${device_id}_relay).turn_off();
+            return;
+          }
           bool auto_sync = id(${device_id}_hum_mode_str) == "Auto" && !isnan(id(${device_id}_outdoor_temperature).state) && abs(id(${device_id}_auto_target).state - id(${device_id}_target).state) > 0.5;
           if (auto_sync) id(${device_id}_target).publish_state(id(${device_id}_auto_target).state);
           float target = auto_sync ? id(${device_id}_auto_target).state : id(${device_id}_target).state;
@@ -193,6 +212,7 @@ interval:
       - if:
           condition:
             or:
+              - switch.is_off: ${device_id}_enabled
               - binary_sensor.is_off: ${device_id}_heat_blower
               - lambda: 'return isnan(id(${device_id}_indoor_humidity).state);'
           then:
