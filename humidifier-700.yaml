@@ -8,7 +8,6 @@ substitutions:
   outdoor_entity: weather.parker_nowcast
   hvac_entity: climate.main_floor
   heat_start_delay: 30s
-  heat_stop_hold: 120s
 
 packages:
   common: github://schettada/esphome/common.yaml

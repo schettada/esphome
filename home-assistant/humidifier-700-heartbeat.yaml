@@ -1,0 +1,23 @@
+# Home Assistant package (not an ESPHome node).
+# Install before flashing the updated Humidifier 700 firmware.
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/15"
+      - trigger: state
+        entity_id: climate.main_floor
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: "Humidifier 700 HVAC Heartbeat"
+        default_entity_id: sensor.humidifier_700_hvac_heartbeat
+        unique_id: humidifier_700_hvac_heartbeat
+        state: >-
+          {%- set mode = states('climate.main_floor') -%}
+          {%- set action = state_attr('climate.main_floor', 'hvac_action') -%}
+          {%- set fan = state_attr('climate.main_floor', 'fan') -%}
+          {%- if mode in ['heat', 'heat_cool', 'auto'] and action == 'heating' and fan == 'on' -%}
+            {{ as_timestamp(now()) | int }}|heating|on
+          {%- else -%}
+            {{ as_timestamp(now()) | int }}|blocked|off
+          {%- endif -%}
