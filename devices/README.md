@@ -1,7 +1,7 @@
 # Device register and improvement backlog
 
 Last baseline review: 2026-12-22 — source commit [53a8615](https://github.com/schettada/esphome/commit/53a86159709a44694c75d66d127833b84f47f4a7).
-Latest verified baseline: [ESPHome 2026.12.2 CI, all six devices passed](https://github.com/schettada/esphome/actions/runs/51168251796).
+Latest verified baseline: [ESPHome 2026.12.2 CI, all six devices passed](https://github.com/schettada/esphome/actions/runs/51176577556) at [f2f8cfa](https://github.com/schettada/esphome/commit/f2f8cfa400dcbe5dbffd3a3eba6c9fb95e458d7f).
 CI verifies configuration and firmware compilation, not installation or physical operation. Installed firmware and hardware status are not independently verified.
 
 ## Quick index
@@ -10,7 +10,7 @@ CI verifies configuration and firmware compilation, not installation or physical
 |---|---|---|
 | [Humidifier 700](#humidifier-700) | [humidifier-700.yaml](../humidifier-700.yaml) | HUM-01–HUM-06 |
 | [Garage AIO](#garage-aio) | [aio.yaml](../aio.yaml) | AIO-01–AIO-03 |
-| [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-01–AQU-07 |
+| [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-05–AQU-08 |
 | [Fireplace](#fireplace) | [fireplace.yaml](../fireplace.yaml) | FIR-01–FIR-02 |
 | [Utility Meter](#utility-meter) | [utility-meter.yaml](../utility-meter.yaml) | RF-01–RF-04, UTM-01 |
 | [Utility Meter S3 Zero](#utility-meter-s3-zero) | [utility-meter-s3-zero.yaml](../utility-meter-s3-zero.yaml) | RF-01–RF-04, S3Z-01 |
@@ -93,19 +93,27 @@ Sources: [aquasure.yaml](../aquasure.yaml), [water-softener.yaml](../water-softe
 - Measure Now button triggers an on-demand measurement for calibration. Active BLE proxy retained. Optional VL53L0X package remains disabled; sensor_height is retained only for that alternative.
 - Connectivity recovery: normal Wi-Fi scan (fast_connect disabled on this device), existing 15-minute Wi-Fi recovery timeout and fallback AP, 30-minute native API reboot watchdog (can restart periodically during a prolonged HA outage), reset reason and Wi-Fi signal diagnostics. No changes to shared packages or automatic OTA.
 
+### Completed work
+
+Repository implementation [f2f8cfa](https://github.com/schettada/esphome/commit/f2f8cfa400dcbe5dbffd3a3eba6c9fb95e458d7f); [ESPHome 2026.12.2 CI](https://github.com/schettada/esphome/actions/runs/51176577556) passed configuration and firmware compilation for Aquasure and all five other devices. No firmware deployment or physical verification has been performed.
+
+| ID | Status | Implementation/evidence and remaining verification |
+|---|---|---|
+| AQU-01 | Done – repo/CI | Persistent HA Full Distance / Empty Distance calibration, measured endpoints confirmed by user, raw distance and invalid-pair protection; mocked calculation passed. Verify calibration persistence and readings on hardware after manual installation. |
+| AQU-02 | Done – repo/CI | Configurable Low Salt Threshold, low-salt binary alert and 5-point hysteresis; mocked threshold/hysteresis passed. Verify alert transitions in HA. |
+| AQU-03 | Done – repo/CI | Five-minute publication, invalid/stale handling, gap-free LED evaluation, 1.2 m echo timeout and geometry check; mocked boot, raw-distance, invalid, stale and recovery cases passed. Verify actual echo reliability and LED behavior. |
+| AQU-04 | Done – repo/CI | Measure Now button for calibration; compile passed. Verify physical measurement and HA update. |
+
 ### Backlog
 
 | ID | Priority | Status | Improvement/acceptance criteria |
 |---|---|---|---|
-| AQU-01 | Medium | In progress | Code implemented: persistent HA calibration, measured endpoints confirmed by user, distance diagnostic and invalid-pair protection. Host-side evaluator checks passed; CI and on-device persistence/calibration verification pending. |
-| AQU-02 | Medium | In progress | Code implemented: configurable refill alert and 5-point hysteresis. Host-side evaluator checks passed; CI and hardware verification pending. |
-| AQU-03 | High | In progress | Code implemented: 5-minute publishing, valid/stale measurement semantics, gap-free LED evaluation and shorter distance timeout. Host-side evaluator checks passed; CI and physical echo/LED testing pending. |
-| AQU-04 | Low | In progress | Code implemented: Measure Now for calibration. CI and physical test pending. |
 | AQU-05 | Optional | Open – proposed | Refill detection and last refill date; establish a reliable sustained rise threshold with real history before implementing. |
 | AQU-06 | Optional | Open – proposed | Salt usage trend and estimated refill date; defer until calibration and refill detection are reliable. Prefer HA analytics initially. |
-| AQU-07 | High | Open – verify | User reports cold-start unavailability following power outages, recovered by manual power cycle. Connectivity mitigation implemented; CI pending. Test simultaneous loss of device/router/HA power, router/HA delayed restoration, device-only cold boot, API watchdog and reset reason. Confirm DHCP reservation/reachability, stable 5 V supply/cable and HC-SR04 echo voltage conversion to safe ESP32 input; if no LED or serial boot output, investigate EN/reset timing, brownout or genuinely stalled hardware (software watchdog cannot fix a non-booting MCU). Keep BLE proxy unless isolation tests implicate it. |
+| AQU-07 | High | Open – verify | User reports cold-start unavailability following power outages, recovered by manual power cycle. Connectivity mitigation implemented and CI passed at [f2f8cfa](https://github.com/schettada/esphome/commit/f2f8cfa400dcbe5dbffd3a3eba6c9fb95e458d7f). Test device-only cold boot, simultaneous loss of device/router/HA power, delayed router/HA restoration and API watchdog. Record reset reason, LED status, router DHCP lease and IP reachability before power cycling. Confirm stable 5 V supply/cable and HC-SR04 echo voltage conversion to safe ESP32 input; if no LED or serial boot output, investigate EN/reset timing, brownout or genuinely stalled hardware (software watchdog cannot fix a non-booting MCU). Keep BLE proxy unless isolation tests implicate it. See [Espressif power-up/reset guidance](https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/schematic-checklist.html) and [HC-SR04 signal levels](https://learn.adafruit.com/ultrasonic-sonar-distance-sensors/pinouts). |
+| AQU-08 | Optional | Open – proposed | Retain HC-SR04 initially; evaluate a moisture-resistant [A02YYUW UART / IP67 sensor](https://wiki.dfrobot.com/sen0311) only if invalid echoes or corrosion persist. Its 3 cm blind zone fits measured 19–60 cm, but its 60° sensing angle may detect tank walls. Bench-test mounting geometry and UART/logic compatibility before replacing the sensor. [ESPHome component](https://esphome.io/components/sensor/a02yyuw/). No sensor change approved. |
 
-Validation: [host-side logic checks](../development/test_aquasure_logic.py) run with Python/PyYAML and C++17, passing raw distance validation, calibration, boot, exact threshold gaps, hysteresis, invalid readings, stale timeout and recovery. These checks mock entities and time; ESPHome CI compilation/persistence/network/hardware tests remain separate. Firmware is not deployed.
+Validation: [host-side logic checks](../development/test_aquasure_logic.py) run with Python/PyYAML and C++17, passing raw distance validation, calibration, boot, threshold gaps, hysteresis, invalid readings, stale timeout and recovery. These checks mock entities and time; ESPHome CI has separately passed compilation, but actual persistence/network/hardware tests remain pending. After changing HA calibration, allow the normal ESPHome preferences write interval before abrupt power removal. Firmware is not deployed.
 
 ## Fireplace
 
