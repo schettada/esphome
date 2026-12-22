@@ -1,0 +1,73 @@
+name: ESPHome validation and compile
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: esphome-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  ESPHOME_VERSION: "2026.12.2"
+
+jobs:
+  discover:
+    runs-on: ubuntu-24.04
+    outputs:
+      devices: ${{ steps.devices.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: devices
+        name: Discover device entrypoints
+        run: echo "list=$(python3 development/prepare.py list)" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: ${{ matrix.device }}
+    needs: discover
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON(needs.discover.outputs.devices) }}
+    env:
+      DEVICE: ${{ matrix.device }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Stage local packages and dummy secrets
+        run: |
+          python3 development/prepare.py stage
+          mkdir -p .ci-cache
+      - name: Restore ESPHome toolchain cache
+        uses: actions/cache@v4
+        with:
+          path: .ci-cache
+          key: esphome-${{ runner.os }}-${{ runner.arch }}-${{ env.ESPHOME_VERSION }}-${{ matrix.device }}-v1
+      - name: Pull pinned ESPHome image
+        run: docker pull "ghcr.io/esphome/esphome:$ESPHOME_VERSION"
+      - name: Confirm ESPHome version
+        run: docker run --rm "ghcr.io/esphome/esphome:$ESPHOME_VERSION" version
+      - name: Validate configuration
+        run: |
+          docker run --rm -e CI=true \
+            -v "$PWD/.ci-work/config:/config" -v "$PWD/.ci-cache:/cache" \
+            "ghcr.io/esphome/esphome:$ESPHOME_VERSION" config "/config/$DEVICE"
+      - name: Compile firmware (no upload)
+        run: |
+          docker run --rm -e CI=true \
+            -v "$PWD/.ci-work/config:/config" -v "$PWD/.ci-cache:/cache" \
+            "ghcr.io/esphome/esphome:$ESPHOME_VERSION" compile "/config/$DEVICE"
+      - name: Make cache readable by runner
+        if: always()
+        run: sudo chown -R "$(id -u):$(id -g)" .ci-cache

@@ -1,0 +1,6 @@
+# Local credentials and ESPHome build data
+secrets.yaml
+.esphome/
+.ci-work/
+.ci-cache/
+__pycache__/
