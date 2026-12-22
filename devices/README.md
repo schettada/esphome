@@ -10,7 +10,7 @@ CI verifies configuration and firmware compilation, not installation or physical
 |---|---|---|
 | [Humidifier 700](#humidifier-700) | [humidifier-700.yaml](../humidifier-700.yaml) | HUM-01–HUM-06 |
 | [Garage AIO](#garage-aio) | [aio.yaml](../aio.yaml) | AIO-01–AIO-03 |
-| [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-01–AQU-03 |
+| [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-01–AQU-07 |
 | [Fireplace](#fireplace) | [fireplace.yaml](../fireplace.yaml) | FIR-01–FIR-02 |
 | [Utility Meter](#utility-meter) | [utility-meter.yaml](../utility-meter.yaml) | RF-01–RF-04, UTM-01 |
 | [Utility Meter S3 Zero](#utility-meter-s3-zero) | [utility-meter-s3-zero.yaml](../utility-meter-s3-zero.yaml) | RF-01–RF-04, S3Z-01 |
@@ -81,22 +81,31 @@ Sources: [aio.yaml](../aio.yaml), [ld2410](../ld2410.yaml), [bme280](../bme280.y
 
 ## Aquasure Water Softener
 
-Sources: [aquasure.yaml](../aquasure.yaml), [water-softener.yaml](../water-softener.yaml), [lights](../lights.yaml), [ble-proxy](../ble-proxy.yaml). ESP32-S3 DevKitC.
+Sources: [aquasure.yaml](../aquasure.yaml), [water-softener.yaml](../water-softener.yaml), [lights](../lights.yaml), [ble-proxy](../ble-proxy.yaml). ESP32-S3 DevKitC; HC-SR04 (GPIO13 trigger, GPIO14 echo). User confirmed measured calibration endpoints of 19 cm full / 60 cm empty, and approved retaining the 5-minute sampling interval.
 
 ### Implemented capabilities
 
-- Ultrasonic level measurement every 5 minutes, initial reading at boot, fixed 0.19–0.60 m mapping to 0–100%, median filter and clamp.
-- Status LED thresholds with green/yellow/orange/red indication.
-- Active BLE proxy.
-- Optional VL53L0X distance package is commented out and not compiled by this device.
+- Boot reading after 5 seconds; ultrasonic sample every 5 minutes; median of up to 3 attempts with publication every sample. Raw Measured Distance diagnostic in cm; 1.2 m echo timeout, reject nonfinite and out-of-geometry distances outside 2–100 cm.
+- Existing Level name and YAML ID retained; level is a calibrated salt-height estimate, not weight or resin capacity. Persistent Home Assistant Full Distance and Empty Distance numbers (19 / 60 cm defaults), minimum 5 cm calibration span; invalid settings make the level unknown until corrected. Configuration values are stored on-device via ESPHome preferences.
+- Persistent Low Salt Threshold (15% default, 5–35% selectable); separate Low Salt binary problem sensor enters below threshold, clears at threshold + 5 percentage points. Hysteresis latch is runtime-only; first valid measurement re-evaluates after reboot.
+- Measurement Valid, Salt Level Status and Last Valid Reading Age; invalid echo or calibration reports unknown level/low-salt state, never a false zero. A 15-minute last-valid timeout reports stale. No HA connection or clock is required for measurement logic.
+- Status LED centrally evaluated on boot, each published reading, calibration/threshold changes and stale transition. Green at >=75%, yellow at >=40%, orange below 40%, red when low-salt alert is latched, blue while waiting/invalid/stale. Manual light changes are overwritten on the next evaluation.
+- Measure Now button triggers an on-demand measurement for calibration. Active BLE proxy retained. Optional VL53L0X package remains disabled; sensor_height is retained only for that alternative.
+- Connectivity recovery: normal Wi-Fi scan (fast_connect disabled on this device), existing 15-minute Wi-Fi recovery timeout and fallback AP, 30-minute native API reboot watchdog (can restart periodically during a prolonged HA outage), reset reason and Wi-Fi signal diagnostics. No changes to shared packages or automatic OTA.
 
 ### Backlog
 
 | ID | Priority | Status | Improvement/acceptance criteria |
 |---|---|---|---|
-| AQU-01 | Medium | Open – verify | Calibrate actual full and empty distances; current mapping is hardcoded, while sensor_height is declared in the entrypoint but not used by the active calculation. |
-| AQU-02 | Medium | Open – proposed | Configurable low-salt threshold and distinct low-salt alert entity; existing percent and LED thresholds are already implemented. |
-| AQU-03 | Medium | Open – proposed | Measurement freshness/invalid-reading status; review exact LED threshold boundaries so no gaps or stale indication remain. |
+| AQU-01 | Medium | In progress | Code implemented: persistent HA calibration, measured endpoints confirmed by user, distance diagnostic and invalid-pair protection. Host-side evaluator checks passed; CI and on-device persistence/calibration verification pending. |
+| AQU-02 | Medium | In progress | Code implemented: configurable refill alert and 5-point hysteresis. Host-side evaluator checks passed; CI and hardware verification pending. |
+| AQU-03 | High | In progress | Code implemented: 5-minute publishing, valid/stale measurement semantics, gap-free LED evaluation and shorter distance timeout. Host-side evaluator checks passed; CI and physical echo/LED testing pending. |
+| AQU-04 | Low | In progress | Code implemented: Measure Now for calibration. CI and physical test pending. |
+| AQU-05 | Optional | Open – proposed | Refill detection and last refill date; establish a reliable sustained rise threshold with real history before implementing. |
+| AQU-06 | Optional | Open – proposed | Salt usage trend and estimated refill date; defer until calibration and refill detection are reliable. Prefer HA analytics initially. |
+| AQU-07 | High | Open – verify | User reports cold-start unavailability following power outages, recovered by manual power cycle. Connectivity mitigation implemented; CI pending. Test simultaneous loss of device/router/HA power, router/HA delayed restoration, device-only cold boot, API watchdog and reset reason. Confirm DHCP reservation/reachability, stable 5 V supply/cable and HC-SR04 echo voltage conversion to safe ESP32 input; if no LED or serial boot output, investigate EN/reset timing, brownout or genuinely stalled hardware (software watchdog cannot fix a non-booting MCU). Keep BLE proxy unless isolation tests implicate it. |
+
+Validation: [host-side logic checks](../development/test_aquasure_logic.py) run with Python/PyYAML and C++17, passing raw distance validation, calibration, boot, exact threshold gaps, hysteresis, invalid readings, stale timeout and recovery. These checks mock entities and time; ESPHome CI compilation/persistence/network/hardware tests remain separate. Firmware is not deployed.
 
 ## Fireplace
 

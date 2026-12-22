@@ -1,61 +1,258 @@
-# Water softener tank level sensor and status-light thresholds.
+# Aquasure HC-SR04 salt-height monitor. Calibration and refill threshold are
+# device-local, persistent Home Assistant number entities (centimeters / %).
 esphome:
   on_boot:
     priority: -100
     then:
+      - lambda: id(aquasure_ready) = true;
+      - script.execute: aquasure_evaluate
       - delay: 5s
-      - component.update: ultrasonic_range
+      - component.update: aquasure_distance
+
+globals:
+  - id: aquasure_ready
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: aquasure_sample_received
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: aquasure_latest_valid
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: aquasure_seen_valid
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: aquasure_last_valid_ms
+    type: uint64_t
+    restore_value: false
+    initial_value: '0'
+  - id: aquasure_stale_reported
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+  - id: aquasure_low_latched
+    type: bool
+    restore_value: false
+    initial_value: 'false'
+
+number:
+  - platform: template
+    name: Full Distance
+    id: aquasure_full_cm
+    entity_category: config
+    unit_of_measurement: cm
+    mode: box
+    min_value: 2
+    max_value: 95
+    step: 0.5
+    optimistic: true
+    restore_value: true
+    initial_value: 19
+    on_value:
+      - script.execute: aquasure_evaluate
+
+  - platform: template
+    name: Empty Distance
+    id: aquasure_empty_cm
+    entity_category: config
+    unit_of_measurement: cm
+    mode: box
+    min_value: 7
+    max_value: 100
+    step: 0.5
+    optimistic: true
+    restore_value: true
+    initial_value: 60
+    on_value:
+      - script.execute: aquasure_evaluate
+
+  - platform: template
+    name: Low Salt Threshold
+    id: aquasure_low_threshold
+    entity_category: config
+    unit_of_measurement: "%"
+    mode: box
+    min_value: 5
+    max_value: 35
+    step: 1
+    optimistic: true
+    restore_value: true
+    initial_value: 15
+    on_value:
+      - script.execute: aquasure_evaluate
 
 sensor:
   - platform: ultrasonic
-    name: ${ultrasonic_name}
-    id: ultrasonic_range
+    name: Measured Distance
+    id: aquasure_distance
+    entity_category: diagnostic
     trigger_pin: GPIO13
     echo_pin: GPIO14
     update_interval: 5min
-    timeout: 4m
+    # ESPHome expresses this timeout as a distance, not a duration.
+    timeout: 1.2m
+    unit_of_measurement: cm
+    device_class: distance
+    state_class: measurement
+    accuracy_decimals: 1
     filters:
-      - lambda: return 100.0 * (1.0 - (x - 0.19) / (0.60 - 0.19));
+      # HC-SR04 minimum range is 2 cm. Reject implausible echoes beyond
+      # the 88 cm sensor-to-floor height plus a little margin.
+      - lambda: |-
+          if (!std::isfinite(x) || x < 0.02f || x > 1.0f)
+            return NAN;
+          return x * 100.0f;
+    on_value:
+      - lambda: |-
+          id(aquasure_sample_received) = true;
+          id(aquasure_latest_valid) = std::isfinite(x);
+          if (id(aquasure_latest_valid)) {
+            id(aquasure_seen_valid) = true;
+            id(aquasure_last_valid_ms) = millis_64();
+            id(aquasure_stale_reported) = false;
+          }
+          // Feed every attempt, including NaN, so old samples age out.
+          // The evaluator separately checks the latest attempt's validity.
+          id(aquasure_filtered_distance).publish_state(x);
+      - component.update: aquasure_reading_age
+
+  - platform: template
+    id: aquasure_filtered_distance
+    internal: true
+    update_interval: never
+    filters:
       - median:
           window_size: 3
+          send_every: 1
           send_first_at: 1
-      - clamp:
-          min_value: 0
-          max_value: 100
-    accuracy_decimals: 2
+    on_value:
+      - script.execute: aquasure_evaluate
+
+  # Preserve the existing Level entity name and YAML ID.
+  - platform: template
+    name: ${ultrasonic_name}
+    id: ultrasonic_range
+    update_interval: never
     unit_of_measurement: "%"
-    on_value_range:
-      - above: 75.0
-        then:
-          - light.turn_on:
-              id: esp32_status_light
-              brightness: 100%
-              red: 0%
-              green: 100%
-              blue: 0%
-      - below: 74.9
-        above: 40.0
-        then:
-          - light.turn_on:
-              id: esp32_status_light
-              brightness: 100%
-              red: 100%
-              green: 100%
-              blue: 0%
-      - below: 39.9
-        above: 15
-        then:
-          - light.turn_on:
-              id: esp32_status_light
-              brightness: 100%
-              red: 100%
-              green: 75%
-              blue: 0%
-      - below: 14.9
-        then:
-          - light.turn_on:
-              id: esp32_status_light
-              brightness: 100%
-              red: 100%
-              green: 0%
-              blue: 0%
+    state_class: measurement
+    accuracy_decimals: 1
+    icon: mdi:storage-tank-outline
+
+  - platform: template
+    name: Last Valid Reading Age
+    id: aquasure_reading_age
+    entity_category: diagnostic
+    unit_of_measurement: s
+    device_class: duration
+    accuracy_decimals: 0
+    update_interval: 60s
+    lambda: |-
+      if (!id(aquasure_seen_valid)) return NAN;
+      return (millis_64() - id(aquasure_last_valid_ms)) / 1000.0f;
+
+binary_sensor:
+  - platform: template
+    name: Low Salt
+    id: aquasure_low_salt
+    device_class: problem
+
+  - platform: template
+    name: Measurement Valid
+    id: aquasure_measurement_valid
+    entity_category: diagnostic
+    icon: mdi:check-circle-outline
+
+text_sensor:
+  - platform: template
+    name: Salt Level Status
+    id: aquasure_level_status
+    update_interval: never
+
+button:
+  - platform: template
+    name: Measure Now
+    entity_category: config
+    icon: mdi:refresh
+    on_press:
+      - component.update: aquasure_distance
+
+script:
+  - id: aquasure_evaluate
+    mode: restart
+    then:
+      - lambda: |-
+          // Template numbers publish their restored values during setup.
+          // Wait until all entities have been initialized before acting.
+          if (!id(aquasure_ready)) return;
+
+          const float full = id(aquasure_full_cm).state;
+          const float empty = id(aquasure_empty_cm).state;
+          const float threshold = id(aquasure_low_threshold).state;
+          const float distance = id(aquasure_filtered_distance).state;
+          const bool calibration_ok =
+              std::isfinite(full) && std::isfinite(empty) &&
+              full >= 2.0f && empty <= 100.0f && empty - full >= 5.0f &&
+              std::isfinite(threshold) && threshold >= 5.0f && threshold <= 35.0f;
+          const bool stale = id(aquasure_seen_valid) &&
+              millis_64() - id(aquasure_last_valid_ms) >= 900000ULL;
+          const bool valid = calibration_ok && id(aquasure_latest_valid) &&
+              id(aquasure_seen_valid) && !stale && std::isfinite(distance);
+
+          id(aquasure_measurement_valid).publish_state(valid);
+          float red = 0.0f, green = 0.0f, blue = 1.0f;
+          const char *status = "Waiting for measurement";
+          if (!valid) {
+            // A missed echo or invalid calibration is unknown, NOT an empty tank.
+            id(ultrasonic_range).publish_state(NAN);
+            id(aquasure_low_salt).invalidate_state();
+            if (!calibration_ok) status = "Invalid calibration";
+            else if (stale) status = "Measurement stale";
+            else if (id(aquasure_sample_received)) status = "Invalid measurement";
+          } else {
+            const float level =
+                std::clamp(100.0f * (empty - distance) / (empty - full), 0.0f, 100.0f);
+            id(ultrasonic_range).publish_state(level);
+
+            // Refill alert: enter below threshold; clear 5 percentage points above.
+            if (level < threshold) id(aquasure_low_latched) = true;
+            else if (level >= threshold + 5.0f) id(aquasure_low_latched) = false;
+            id(aquasure_low_salt).publish_state(id(aquasure_low_latched));
+
+            blue = 0.0f;
+            if (id(aquasure_low_latched)) {
+              red = 1.0f;
+              status = "Refill required";
+            } else if (level >= 75.0f) {
+              green = 1.0f;
+              status = "Good";
+            } else if (level >= 40.0f) {
+              red = green = 1.0f;
+              status = "Moderate";
+            } else {
+              red = 1.0f;
+              green = 0.75f;
+              status = "Getting low";
+            }
+          }
+          id(aquasure_level_status).publish_state(status);
+          auto call = id(esp32_status_light).turn_on();
+          call.set_brightness(1.0f);
+          call.set_rgb(red, green, blue);
+          call.set_transition_length(0);
+          call.perform();
+
+interval:
+  - interval: 30s
+    then:
+      - if:
+          condition:
+            lambda: |-
+              return id(aquasure_seen_valid) && !id(aquasure_stale_reported) &&
+                     millis_64() - id(aquasure_last_valid_ms) >= 900000ULL;
+          then:
+            - lambda: id(aquasure_stale_reported) = true;
+            - script.execute: aquasure_evaluate
