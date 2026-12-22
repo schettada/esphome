@@ -57,7 +57,7 @@ Sources: [device](../humidifier-700.yaml), [humidifier package](../humidifier.ya
 | HUM-03 | Medium | Open – proposed | Configurable humidity hysteresis; existing ±1% already works. Retain safe defaults. |
 | HUM-04 | Medium | Open – proposed | Configurable outdoor reset thresholds/targets rather than the existing fixed table. Do not reimplement outdoor-temperature adjustment. |
 | HUM-05 | Optional | Open – proposed | Indoor RH sensor calibration/offset, with a reference measurement. |
-| HUM-06 | High | Open – verify | Install and verify HA heartbeat helper before flashing; confirm fan attribute is actual blower feedback, not a request. Bench-check interlocks, runtime persistence and midnight rollover. Heartbeat cannot detect a silently frozen upstream HVAC integration or prove physical airflow. |
+| HUM-06 | High | Open – verify | Install and verify HA heartbeat helper ([underscore filename](../home-assistant/humidifier_700_heartbeat.yaml)) before flashing; confirm fan attribute is actual blower feedback, not a request. Bench-check interlocks, runtime persistence and midnight rollover. Heartbeat cannot detect a silently frozen upstream HVAC integration or prove physical airflow. |
 
 ## Garage AIO
 

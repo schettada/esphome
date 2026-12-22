@@ -1,5 +1,6 @@
 # Home Assistant package (not an ESPHome node).
 # Install before flashing the updated Humidifier 700 firmware.
+# With !include_dir_named, the filename is the package name: use underscores.
 template:
   - triggers:
       - trigger: time_pattern

@@ -1,14 +1,17 @@
 # Humidifier 700 HVAC watchdog
 
-Install the [Home Assistant heartbeat package](humidifier-700-heartbeat.yaml)
+Install the [Home Assistant heartbeat package](humidifier_700_heartbeat.yaml)
 before installing the firmware. The controller deliberately refuses to
 energize its relay when the heartbeat is missing, stale, or not reporting
 heating and fan-on.
 
 ## Setup in Home Assistant
 
-- If using Home Assistant packages, place `humidifier-700-heartbeat.yaml`
-  in your configured packages directory. Otherwise, merge its template list
+- If using Home Assistant packages, place `humidifier_700_heartbeat.yaml`
+  in your configured packages directory. Use underscores, not hyphens, in the
+  filename: `!include_dir_named` uses the filename as the package key. If you
+  previously copied the hyphenated file, rename it rather than keeping both.
+  Otherwise, merge its template list
   into the existing `template:` section of `configuration.yaml` (do not
   duplicate the top-level key).
 - Check the configuration and reload template entities or restart Home Assistant.

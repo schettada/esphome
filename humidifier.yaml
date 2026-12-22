@@ -11,7 +11,7 @@
 # Central Humidifier is a persistent seasonal enable; the relay is internal.
 # Disabling the master immediately shuts off the relay, regardless of mode.
 # An atomic, timestamped HA HVAC heartbeat is required; missing/stale data fails closed.
-# See home-assistant/humidifier-700-heartbeat.yaml before installing this firmware.
+# See home-assistant/humidifier_700_heartbeat.yaml before installing this firmware.
 # Monitoring is read-only: status and runtime never control the relay.
 substitutions:
   hvac_heartbeat_entity: sensor.humidifier_700_hvac_heartbeat
