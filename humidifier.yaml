@@ -12,6 +12,7 @@
 # Disabling the master immediately shuts off the relay, regardless of mode.
 # An atomic, timestamped HA HVAC heartbeat is required; missing/stale data fails closed.
 # See home-assistant/humidifier-700-heartbeat.yaml before installing this firmware.
+# Monitoring is read-only: status and runtime never control the relay.
 substitutions:
   hvac_heartbeat_entity: sensor.humidifier_700_hvac_heartbeat
   hvac_heartbeat_timeout_seconds: "45"
@@ -20,6 +21,13 @@ globals:
   - id: ${device_id}_hum_mode_str
     type: std::string
     initial_value: '"Auto"'
+  # One persisted record: lifetime milliseconds, daily milliseconds, local YYYYMMDD.
+  # Checkpoint every five minutes instead of writing on every one-second sample.
+  - id: ${device_id}_runtime_record
+    type: uint64_t[3]
+    restore_value: yes
+    update_interval: 5min
+    initial_value: '{0, 0, 0}'
 
 sensor:
   - platform: sht4x
@@ -84,6 +92,34 @@ sensor:
       if (t >= -10) return 20;
       return 15;
 
+  - platform: template
+    name: "Runtime Today"
+    id: ${device_id}_runtime_today
+    icon: mdi:timer-outline
+    device_class: duration
+    state_class: measurement
+    unit_of_measurement: "h"
+    accuracy_decimals: 2
+    update_interval: 15s
+    lambda: |-
+      const auto now = id(homeassistant_time).now();
+      if (!now.is_valid()) return NAN;
+      const uint64_t day = now.year * 10000ULL + now.month * 100ULL + now.day_of_month;
+      const auto &record = id(${device_id}_runtime_record);
+      if (record[2] != day) return NAN;
+      return static_cast<float>(record[1] / 3600000.0);
+  - platform: template
+    name: "Lifetime Runtime"
+    id: ${device_id}_runtime_lifetime
+    icon: mdi:timer-outline
+    device_class: duration
+    # A checkpoint rollback after an abrupt power loss is not a meter reset.
+    state_class: total
+    unit_of_measurement: "h"
+    accuracy_decimals: 2
+    update_interval: 15s
+    lambda: return static_cast<float>(id(${device_id}_runtime_record)[0] / 3600000.0);
+
 text_sensor:
   - platform: homeassistant
     id: ${device_id}_hvac_heartbeat
@@ -111,6 +147,31 @@ text_sensor:
     id: ${device_id}_hvac_fan
     update_interval: 5s
     lambda: return id(${device_id}_hvac_fan_ha).state;
+
+  - platform: template
+    name: "Operating Status"
+    id: ${device_id}_operating_status
+    icon: mdi:information-outline
+    update_interval: 1s
+    lambda: |-
+      const char *status;
+      const auto &packet = id(${device_id}_hvac_heartbeat).state;
+      const auto sep = packet.find('|');
+      const bool heating_and_fan = sep != std::string::npos &&
+          packet.compare(sep, std::string::npos, "|heating|on") == 0;
+      const float rh = id(${device_id}_indoor_humidity).state;
+      const float target = id(${device_id}_target).state;
+      if (!id(${device_id}_enabled).state) status = "Seasonally disabled";
+      else if (!id(${device_id}_hvac_fresh).state) status = "Waiting for fresh HVAC data";
+      else if (!heating_and_fan) status = "Waiting for heat and blower";
+      else if (!id(${device_id}_heat_blower).state) status = "HVAC startup delay";
+      else if (!std::isfinite(rh) || rh < 0 || rh > 100 || !std::isfinite(target))
+        status = "Invalid humidity or target";
+      else if (id(${device_id}_relay).state) status = "Humidifying";
+      else if (rh < target - 1.0f) status = "Humidity demand - waiting for control";
+      else status = "Humidity target satisfied";
+      if (id(${device_id}_operating_status).state == status) return {};
+      return {status};
 
 binary_sensor:
   - platform: template
@@ -251,3 +312,32 @@ interval:
                   return !std::isfinite(rh) || rh < 0 || rh > 100 || !std::isfinite(id(${device_id}_target).state);
           then:
             - switch.turn_off: ${device_id}_relay
+  - interval: 1s
+    then:
+      - lambda: |-
+          // Observe relay state only. Use monotonic time so clock corrections
+          // and millis() rollover do not inflate the lifetime counter.
+          static bool initialized = false;
+          static uint32_t last_tick = 0;
+          static bool was_on = false;
+          const uint32_t tick = millis();
+          const uint32_t elapsed = initialized ? tick - last_tick : 0;
+          const bool running = initialized && was_on;
+          initialized = true;
+          last_tick = tick;
+          was_on = id(${device_id}_relay).state;
+          auto &record = id(${device_id}_runtime_record);
+          if (running) record[0] += elapsed;
+
+          const auto now = id(homeassistant_time).now();
+          if (!now.is_valid()) return;
+          const uint64_t day = now.year * 10000ULL + now.month * 100ULL + now.day_of_month;
+          if (record[2] != day) {
+            record[2] = day;
+            record[1] = 0;
+            // No pre-midnight time gets attributed to the new day.
+            const uint32_t since_midnight = (now.hour * 3600UL + now.minute * 60UL + now.second) * 1000UL;
+            if (running) record[1] += std::min(elapsed, since_midnight);
+          } else if (running) {
+            record[1] += elapsed;
+          }

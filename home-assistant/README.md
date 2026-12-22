@@ -49,3 +49,37 @@ Home Assistant disconnected; helper unavailable or stale; reconnect; reboot;
 invalid humidity. Expect relay OFF except valid heating/fan with humidity
 demand after the start delay. Confirm actual wiring and appliance safety
 controls separately with qualified help as appropriate.
+
+## Operating status and runtime monitoring
+
+No new Home Assistant helper is needed for the following device entities:
+
+- **Operating Status**: explains the first active interlock or demand condition
+  (seasonally disabled, waiting for fresh HVAC data, waiting for heat and
+  blower, HVAC startup delay, invalid humidity or target, humidifying, demand
+  waiting for the 10-second control cycle, or humidity target satisfied).
+  Status updates about once per second; Humidifier Running remains the
+  definitive indication of the commanded relay state.
+- **Runtime Today**: cumulative commanded relay-on hours in the current local
+  calendar day, refreshed every 15 seconds. The date comes from the existing
+  Home Assistant time source (including time zone); when the clock is invalid,
+  the daily sensor is unavailable until time is synchronized.
+- **Lifetime Runtime**: cumulative commanded relay-on hours since installing
+  this firmware, refreshed every 15 seconds and restored after reboot.
+
+Counters start at zero on first installation. They sample the relay state
+once per second using monotonic time, not wall-clock differences. At
+midnight, the daily counter resets; the lifetime counter does not. Clock
+corrections may shift daily attribution. The record is checkpointed every
+five minutes; ESPHome's normal flash flush interval adds up to about a
+minute, so an abrupt power loss may lose roughly six minutes of recent
+runtime. The lifetime sensor uses the total state class rather than
+total-increasing to avoid a small rollback being treated as a meter reset.
+Both counters indicate commanded relay time, not confirmed fan, water flow,
+or electrical current. Actual runtime before this firmware is not known.
+
+Bench-check: with the load safely isolated, verify each status while changing
+the master, HVAC conditions and humidity demand. Check that both counters
+increase only with the relay ON, stop when OFF, survive a normal reboot,
+and that the daily counter resets on the next local date while lifetime
+runtime remains unchanged.
