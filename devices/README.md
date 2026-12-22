@@ -1,0 +1,177 @@
+# Device register and improvement backlog
+
+Last baseline review: 2026-12-22 — source commit [53a8615](https://github.com/schettada/esphome/commit/53a86159709a44694c75d66d127833b84f47f4a7).
+Latest verified baseline: [ESPHome 2026.12.2 CI, all six devices passed](https://github.com/schettada/esphome/actions/runs/51168251796).
+CI verifies configuration and firmware compilation, not installation or physical operation. Installed firmware and hardware status are not independently verified.
+
+## Quick index
+
+| Device | Entrypoint | Open items |
+|---|---|---|
+| [Humidifier 700](#humidifier-700) | [humidifier-700.yaml](../humidifier-700.yaml) | HUM-01–HUM-06 |
+| [Garage AIO](#garage-aio) | [aio.yaml](../aio.yaml) | AIO-01–AIO-03 |
+| [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-01–AQU-03 |
+| [Fireplace](#fireplace) | [fireplace.yaml](../fireplace.yaml) | FIR-01–FIR-02 |
+| [Utility Meter](#utility-meter) | [utility-meter.yaml](../utility-meter.yaml) | RF-01–RF-04, UTM-01 |
+| [Utility Meter S3 Zero](#utility-meter-s3-zero) | [utility-meter-s3-zero.yaml](../utility-meter-s3-zero.yaml) | RF-01–RF-04, S3Z-01 |
+| [Shared packages / CI](#shared-packages-and-ci) | [common.yaml](../common.yaml) | SYS-01 |
+
+## How to use this register
+
+- **Implemented** means present in repository code. Do not recommend it again as a new feature.
+- **Open – proposed** is an improvement candidate, not user approval to implement it.
+- **Open – verify** is a known question or limitation needing evidence, an on-device check, or a decision.
+- **In progress** means the user approved the item and implementation is underway.
+- **Done** means implemented and verified at the stated level. Keep the item ID, evidence/commit, and remaining hardware limitations.
+- Before changing a device, read its section and current source. Update this register alongside any functional change. Add new entrypoints when created, consolidate shared-package items, and preserve completed items rather than deleting history.
+- A green CI run does not establish that firmware is installed on a device. Do not deploy or enable automatic OTA.
+
+## Humidifier 700
+
+Sources: [device](../humidifier-700.yaml), [humidifier package](../humidifier.yaml), [Home Assistant setup](../home-assistant/README.md). ESP32-S3; SHT4x; inverted relay; HA weather and HVAC inputs.
+
+### Implemented capabilities
+
+- Seasonal **Central Humidifier** master switch (restores previous state, defaults OFF); internal physical relay, always OFF at boot.
+- Auto/Manual selection, manual target slider (15–40%), and Set Auto button. **Already exists**; persistence is the separate HUM-02 item.
+- Automatic outdoor-temperature target reset using weather.parker_nowcast, in °F: >=30 → 40%, >=20 → 35%, >=10 → 30%, >=0 → 25%, >=−10 → 20%, otherwise 15%. The computed Auto Target returns 30% when outdoor temperature is NaN; periodic target synchronization requires valid outdoor temperature.
+- Indoor humidity and temperature, outdoor temperature/humidity, HVAC action and fan diagnostics.
+- HVAC heartbeat every 15s, timeout 45s, 30s start delay, no shutdown hold; requires reported heating and blower-on, fails closed if missing/stale, master off or invalid humidity/target. Existing ±1% RH hysteresis and 10s demand control.
+- Humidifier Running, HVAC Eligible, HVAC Data Fresh and Operating Status entities.
+- Runtime Today (local day), Lifetime Runtime (checkpointed), both read-only and based on commanded relay state. Abrupt power loss may lose roughly six minutes.
+
+### Completed work
+
+| Item | Implementation/evidence |
+|---|---|
+| HUM-D01 Seasonal master switch, internal relay, running indicator | [939aa12](https://github.com/schettada/esphome/commit/939aa12a63479a73927c2678750a39f06d3c5789), CI passed |
+| HUM-D02 HVAC heartbeat and shutdown interlock | [b312106](https://github.com/schettada/esphome/commit/b3121063b2bfb4d45add43745cea9ffcdf92a4f5), CI and mocked logic passed |
+| HUM-D03 Operating status and daily/lifetime runtime | [53a8615](https://github.com/schettada/esphome/commit/53a86159709a44694c75d66d127833b84f47f4a7), CI and mocked logic passed |
+
+### Backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| HUM-01 | High | Open – proposed | Water panel maintenance: runtime since replacement, configurable reminder, maintenance due, reset button and last replacement date. Preserve lifetime counter. |
+| HUM-02 | Medium | Open – proposed | Persist selected Auto/Manual mode and manual target across restart. Current Mode initially Auto and Target initially 35%; neither has restore_value enabled. Preserve automatic target recalculation and decide whether to keep a separate remembered manual target. |
+| HUM-03 | Medium | Open – proposed | Configurable humidity hysteresis; existing ±1% already works. Retain safe defaults. |
+| HUM-04 | Medium | Open – proposed | Configurable outdoor reset thresholds/targets rather than the existing fixed table. Do not reimplement outdoor-temperature adjustment. |
+| HUM-05 | Optional | Open – proposed | Indoor RH sensor calibration/offset, with a reference measurement. |
+| HUM-06 | High | Open – verify | Install and verify HA heartbeat helper before flashing; confirm fan attribute is actual blower feedback, not a request. Bench-check interlocks, runtime persistence and midnight rollover. Heartbeat cannot detect a silently frozen upstream HVAC integration or prove physical airflow. |
+
+## Garage AIO
+
+Sources: [aio.yaml](../aio.yaml), [ld2410](../ld2410.yaml), [bme280](../bme280.yaml), [bh1750](../bh1750.yaml), [lights](../lights.yaml). ESP32-S3 DevKitM.
+
+### Implemented capabilities
+
+- LD2410C presence, moving/still targets, distances, energies, light and individual gate measurements.
+- Radar configuration entities: timeout, light threshold, maximum gates, per-gate thresholds, engineering mode, Bluetooth, resolution, baud rate and output settings; restart, factory reset, query and firmware information.
+- BME280 temperature, humidity, pressure and dew point; BH1750 illuminance; separate I²C buses.
+- WS2812 status light; reset reason, free heap and loop time diagnostics.
+- BLE proxy is commented out (not active).
+
+### Backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| AIO-01 | Medium | Open – verify | Check actual presence performance and gate thresholds in garage, rather than adding a duplicate presence feature. |
+| AIO-02 | Optional | Open – proposed | Tune reporting/diagnostic entity exposure if HA history or entity noise is excessive; retain necessary radar configuration. |
+| AIO-03 | Optional | Open – proposed | Decide whether BLE proxy is needed; currently disabled. Verify resource use and radar/Wi-Fi behavior before enabling. |
+
+## Aquasure Water Softener
+
+Sources: [aquasure.yaml](../aquasure.yaml), [water-softener.yaml](../water-softener.yaml), [lights](../lights.yaml), [ble-proxy](../ble-proxy.yaml). ESP32-S3 DevKitC.
+
+### Implemented capabilities
+
+- Ultrasonic level measurement every 5 minutes, initial reading at boot, fixed 0.19–0.60 m mapping to 0–100%, median filter and clamp.
+- Status LED thresholds with green/yellow/orange/red indication.
+- Active BLE proxy.
+- Optional VL53L0X distance package is commented out and not compiled by this device.
+
+### Backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| AQU-01 | Medium | Open – verify | Calibrate actual full and empty distances; current mapping is hardcoded, while sensor_height is declared in the entrypoint but not used by the active calculation. |
+| AQU-02 | Medium | Open – proposed | Configurable low-salt threshold and distinct low-salt alert entity; existing percent and LED thresholds are already implemented. |
+| AQU-03 | Medium | Open – proposed | Measurement freshness/invalid-reading status; review exact LED threshold boundaries so no gaps or stale indication remain. |
+
+## Fireplace
+
+Source: [fireplace.yaml](../fireplace.yaml). ESP8266 ESP-01 1 MB.
+
+### Implemented capabilities
+
+- Fireplace GPIO relay control; ALWAYS_OFF restore mode.
+- One-hour shutoff action when switched ON.
+- Common diagnostics, restart/safe mode/factory reset.
+
+### Backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| FIR-01 | High | Open – verify | Bench-check the one-hour timeout, including manual OFF/ON cycles and reboot. Review whether old delayed actions remain pending and affect a subsequent run. Retain manufacturer safety controls; software relay state is not proof of flame status. |
+| FIR-02 | Optional | Open – proposed | Runtime/remaining-time indicator, if useful; do not expose controls that bypass the existing automatic shutoff. |
+
+## Utility Meter
+
+Sources: [utility-meter.yaml](../utility-meter.yaml), [utility-meter-package.yaml](../utility-meter-package.yaml), [wiring drawing](../utility-meter-wiring.svg). ESP32 DevKit; CC1101; shared RF scanner.
+
+### Implemented capabilities
+
+- Uses the [shared RF scanner features and backlog](#shared-rf-scanner-package) below.
+- Board-specific SPI and GDO0 pin assignments, gas target configured, water target disabled.
+
+### Board-specific backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| UTM-01 | Medium | Open – verify | Confirm pin mapping, CC1101 physical receiver wiring and reception on this board. |
+
+## Utility Meter S3 Zero
+
+Sources: [utility-meter-s3-zero.yaml](../utility-meter-s3-zero.yaml), [utility-meter-package.yaml](../utility-meter-package.yaml), [wiring drawing](../utility-meter-wiring.svg). ESP32-S3 Zero alternative, DevKitC board definition.
+
+### Implemented capabilities
+
+- Same [shared RF scanner features and backlog](#shared-rf-scanner-package) as Utility Meter, with S3-specific SPI/GDO0 assignments.
+- Gas target configured; water target disabled.
+
+### Board-specific backlog
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| S3Z-01 | High | Open – verify | Confirm Ebyte kit physical GDO0/header routing before relying on the wiring drawing; entrypoint documents the header pin 9/PC0 reset-versus-GDO0 discrepancy. Verify reception on actual hardware. |
+
+### Shared RF scanner package
+
+Source: [utility-meter-package.yaml](../utility-meter-package.yaml).
+
+Implemented in both variant builds:
+
+- CC1101/rtl_433 receive-only discovery scanner; 79 scan points (900–928 MHz general points plus Neptune R900 sequence), default 12-second dwell.
+- SCM/ERT gas packet targeting with specific gas meter ID; totals in ft³ and CCF.
+- Neptune R900 targeted water decoding, BCD consumption, configurable persistent gallon scale/offset, raw counter, total gallons and leak/backflow flags. **Water target is currently 0 (disabled)** on both entrypoints.
+- RF frequency, last packet/discovery/target match, raw JSON and seconds since any RF packet.
+- No motorized shutoff valve control in these scanner entrypoints.
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| RF-01 | High | Open – verify | Identify water meter ID from captured RF logs and verify its protocol before enabling water targeting. |
+| RF-02 | High | Open – verify | Compare decoded gas/water consumption, scale and offset against physical meter readings before trusting totals; verify leak/backflow flag semantics. |
+| RF-03 | Medium | Open – proposed | Add per-target last-seen age and stale meter status; current freshness sensor measures any detected RF packet, not each target. |
+| RF-04 | Medium | Open – proposed | Tune scan frequency/dwell from real reception history; distinguish broad discovery from steady-state monitoring. Existing RF scanning is already implemented. |
+
+## Shared packages and CI
+
+Every current device uses [common.yaml](../common.yaml), [sensors.yaml](../sensors.yaml) and [buttons.yaml]. Shared functions: Wi-Fi and fallback AP, API/time, logger, manual OTA support, local web server, captive portal, status, uptime, network info, ESPHome version, restart/safe mode/factory reset. Device-specific API encryption is configured in every entrypoint. Garage AIO and Aquasure additionally use lights; Aquasure uses BLE proxy. [VL53L0X](../vl53l0x.yaml) is currently unreferenced.
+
+Development: [workflow and local testing instructions](../development/README.md); pinned ESPHome Docker 2026.12.2, isolated local-package resolution, dummy secrets, caching and independent builds. CI never deploys firmware.
+
+| ID | Priority | Status | Improvement/acceptance criteria |
+|---|---|---|---|
+| SYS-01 | Medium | Open – proposed | Review unreferenced optional packages and pin external RF component revisions for reproducible builds. Do not assume unused modules are covered by device CI. |
+
+New projects not yet represented by a root device YAML should be added here as planned projects once their scope is established; do not imply CI or deployment coverage until an entrypoint exists.
