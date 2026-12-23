@@ -1,5 +1,5 @@
 substitutions:
-  device_name: humidifier-700
+  device_name: humidifier
   device_friendly_name: Humidifier 700
   device_id: humidifier_700
   relay_gpio: GPIO15
@@ -13,7 +13,12 @@ packages:
   common: github://schettada/esphome/common.yaml
   sensors: github://schettada/esphome/sensors.yaml
   buttons: github://schettada/esphome/buttons.yaml
-  humidifier: github://schettada/esphome/humidifier.yaml
+  # humidifier: github://schettada/esphome/humidifier.yaml
+  humidifier:
+    url: https://github.com/schettada/esphome
+    file: humidifier.yaml
+    ref: main
+    refresh: always
 
 esphome:
   name: ${device_name}

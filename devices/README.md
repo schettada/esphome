@@ -28,7 +28,7 @@ CI verifies configuration and firmware compilation, not installation or physical
 
 ## Humidifier 700
 
-Sources: [device](../humidifier-700.yaml), [humidifier package](../humidifier.yaml), [Home Assistant setup](../home-assistant/README.md). ESP32-S3; SHT4x; inverted relay; HA weather and HVAC inputs.
+Sources: [device](../humidifier-700.yaml), [humidifier package](../humidifier.yaml), [Home Assistant setup](../home-assistant/README.md). ESP32-S3; SHT4x; inverted relay; HA weather and HVAC inputs. Node name: `humidifier`; friendly name and device ID remain unchanged. The humidifier-specific GitHub package explicitly tracks `main` with `refresh: always`; CI resolves it locally. If migrating a node previously named `humidifier-700`, verify its new hostname/API connection in Home Assistant after a manual install.
 
 ### Implemented capabilities
 
