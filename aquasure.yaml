@@ -17,7 +17,11 @@ packages:
   buttons: github://schettada/esphome/buttons.yaml
 #  vl53l0x: github://schettada/esphome/vl53l0x.yaml
   ble_proxy: github://schettada/esphome/ble-proxy.yaml
-  water_softener: github://schettada/esphome/water-softener.yaml
+  water_softener:
+    url: https://github.com/schettada/esphome
+    file: water-softener.yaml
+    ref: main
+    refresh: always
 
 esphome:
   name: ${device_name}

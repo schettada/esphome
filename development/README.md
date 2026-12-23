@@ -27,11 +27,14 @@ files at the root with an explicit board declaration, or extend discovery.
 The normal device YAML references shared packages through GitHub. CI copies
 the working tree into an ignored `.ci-work/config` directory, excluding
 local secrets and development infrastructure. It rewrites this repository's
-scalar `github://schettada/esphome/...` package references to relative
-`!include` paths. This tests the actual checkout, even for pull requests
-or uncommitted local edits, without altering production files. It fails
-on missing or unsupported self-package references (including explicit refs);
-extend the script if introducing a new package reference format.
+scalar `github://schettada/esphome/...` package references and named
+single-file remote mappings (`url`, `file`, optional `ref: main` and
+`refresh: always`) to relative `!include` paths. CI deliberately tests the
+actual checkout rather than refreshing from remote main, even for pull
+requests or uncommitted local edits, without altering production files.
+It fails on missing or unsupported self-package references (including refs
+other than main); extend the script if introducing a new package reference
+format.
 External component sources still resolve normally from upstream.
 
 The staged secrets.yaml is copied from secrets.example.yaml and contains
@@ -43,6 +46,7 @@ introducing a new secret; never commit real credentials.
 From the repository root:
 
 ```sh
+python3 development/test_prepare.py
 python3 development/prepare.py list
 # Start with a fresh isolated stage. Do not remove your actual ESPHome data.
 python3 development/prepare.py stage

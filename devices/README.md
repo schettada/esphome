@@ -91,6 +91,7 @@ Sources: [aquasure.yaml](../aquasure.yaml), [water-softener.yaml](../water-softe
 - Measurement Valid, Salt Level Status and Last Valid Reading Age; invalid echo or calibration reports unknown level/low-salt state, never a false zero. A 15-minute last-valid timeout reports stale. No HA connection or clock is required for measurement logic.
 - Status LED centrally evaluated on boot, each published reading, calibration/threshold changes and stale transition. Green at >=75%, yellow at >=40%, orange below 40%, red when low-salt alert is latched, blue while waiting/invalid/stale. Manual light changes are overwritten on the next evaluation.
 - Measure Now button triggers an on-demand measurement for calibration. Active BLE proxy retained. Optional VL53L0X package remains disabled; sensor_height is retained only for that alternative.
+- The device-specific `water_softener` remote package follows `main` with `refresh: always`; ESPHome refreshes it when processing the configuration, not on the running microcontroller. Firmware installation remains manual.
 - Connectivity recovery: normal Wi-Fi scan (fast_connect disabled on this device), existing 15-minute Wi-Fi recovery timeout and fallback AP, 30-minute native API reboot watchdog (can restart periodically during a prolonged HA outage), reset reason and Wi-Fi signal diagnostics. No changes to shared packages or automatic OTA.
 
 ### Completed work
@@ -185,7 +186,7 @@ Implemented in both variant builds:
 
 Every current device uses [common.yaml](../common.yaml), [sensors.yaml](../sensors.yaml) and [buttons.yaml]. Shared functions: Wi-Fi and fallback AP, API/time, logger, manual OTA support, local web server, captive portal, status, uptime, network info, ESPHome version, restart/safe mode/factory reset. Device-specific API encryption is configured in every entrypoint. Garage AIO and Aquasure additionally use lights; Aquasure uses BLE proxy. [VL53L0X](../vl53l0x.yaml) is currently unreferenced.
 
-Development: [workflow and local testing instructions](../development/README.md); pinned ESPHome Docker 2026.12.2, isolated local-package resolution, dummy secrets, caching and independent builds. CI never deploys firmware.
+Development: [workflow and local testing instructions](../development/README.md); pinned ESPHome Docker 2026.12.2, isolated local-package resolution (both shorthand and named single-file `ref: main` / `refresh: always` mappings), dummy secrets, caching and independent builds. CI never deploys firmware. Local staging regression tests passed; repository-wide CI for the Aquasure package-reference change is pending.
 
 | ID | Priority | Status | Improvement/acceptance criteria |
 |---|---|---|---|
