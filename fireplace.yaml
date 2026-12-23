@@ -2,13 +2,22 @@ substitutions:
   device_name: fireplace
   device_friendly_name: Fireplace
   device_id: fireplace
-  device_sampling_time: 30s
   relay_gpio: GPIO0
+  ha_heartbeat_entity: sensor.fireplace_ha_heartbeat
+  # Deliberately fail closed. Do not approve installation or change this
+  # until a qualified technician has verified the appliance/control interface,
+  # independent manual OFF, relay polarity and behaviour through resets.
+  installation_verified: "false"
 
 packages:
   common: github://schettada/esphome/common.yaml
   sensors: github://schettada/esphome/sensors.yaml
   buttons: github://schettada/esphome/buttons.yaml
+  fireplace:
+    url: https://github.com/schettada/esphome
+    file: fireplace-package.yaml
+    ref: main
+    refresh: always
 
 esphome:
   name: ${device_name}
@@ -17,19 +26,33 @@ esphome:
 
 esp8266:
   board: esp01_1m
+  # No pin/polarity/early_pin_init changes until disconnected-load testing.
+
+# HA-only control. Remove the fallback AP and captive portal together so the
+# portal cannot auto-load the unencrypted web OTA platform.
+wifi:
+  id: ${device_id}_wifi
+  ap: !remove
 
 api:
+  id: ${device_id}_api
   encryption:
     key: !secret fireplace__encryption_key
 
-# Example configuration entry
-switch:
-  - platform: gpio
-    pin: ${relay_gpio}
-    restore_mode: ALWAYS_OFF
-    name: "Fireplace"
-    id: ${device_id}_relay
-    icon: "mdi:fireplace"
-    on_turn_on:
-      - delay: 1h
-      - switch.turn_off: ${device_id}_relay
+web_server: !remove
+captive_portal: !remove
+
+# Extend the existing shared OTA entry (do not add another OTA platform).
+# Requires encryption using the existing statically configured API key.
+ota:
+  - id: !extend ota_esphome
+    encryption: {}
+    on_begin:
+      - script.execute:
+          id: ${device_id}_control
+          event: maintenance
+
+# Runtime Today follows the home's Mountain time calendar, including DST.
+time:
+  - id: !extend homeassistant_time
+    timezone: America/Denver

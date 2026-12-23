@@ -1,0 +1,384 @@
+# Software-only external ON/OFF request. Not a gas/flame safety controller.
+# Never bypass any original IntelliFire protection or rely on GPIO state as
+# flame feedback. The entrypoint defaults to installation_verified: false.
+# All ON requests must pass through the synchronous control script.
+esphome:
+  on_boot:
+    priority: -100
+    then:
+      - script.execute:
+          id: ${device_id}_control
+          event: boot
+  on_shutdown:
+    priority: 700
+    then:
+      - script.execute:
+          id: ${device_id}_control
+          event: maintenance
+
+wifi:
+  on_disconnect:
+    - script.execute:
+        id: ${device_id}_control
+        event: disconnect
+
+api:
+  on_client_disconnected:
+    - script.execute:
+        id: ${device_id}_control
+        event: tick
+
+globals:
+  - id: ${device_id}_ready
+    type: bool
+    initial_value: 'false'
+  - id: ${device_id}_locked
+    type: bool
+    initial_value: 'true'
+  - id: ${device_id}_maintenance
+    type: bool
+    initial_value: 'false'
+  - id: ${device_id}_selected_minutes
+    type: int
+    initial_value: '30'
+  - id: ${device_id}_session_active
+    type: bool
+    initial_value: 'false'
+  - id: ${device_id}_session_start
+    type: uint32_t
+    initial_value: '0'
+  - id: ${device_id}_session_limit
+    type: uint32_t
+    initial_value: '0'
+  - id: ${device_id}_heartbeat_valid
+    type: bool
+    initial_value: 'false'
+  - id: ${device_id}_heartbeat_epoch
+    type: int64_t
+    initial_value: '0'
+  - id: ${device_id}_heartbeat_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: ${device_id}_last_accounted_ms
+    type: uint32_t
+    initial_value: '0'
+  - id: ${device_id}_checkpoint_ms
+    type: uint32_t
+    initial_value: '0'
+  # One checkpoint record: lifetime milliseconds, daily milliseconds,
+  # local date key (year * 1000 + day of year). Never store an ON state.
+  - id: ${device_id}_runtime_saved
+    type: std::array<uint64_t, 3>
+    restore_value: true
+    storage: flash
+    initial_value: 'std::array<uint64_t, 3>{0, 0, 0}'
+  - id: ${device_id}_runtime_live
+    type: std::array<uint64_t, 3>
+    initial_value: 'std::array<uint64_t, 3>{0, 0, 0}'
+
+switch:
+  # Raw output is internal. Keep the existing GPIO and non-inverted
+  # configuration; actual contact polarity/startup behaviour is unverified.
+  - platform: gpio
+    pin: ${relay_gpio}
+    restore_mode: ALWAYS_OFF
+    internal: true
+    id: ${device_id}_relay_gpio
+
+  # Retain the existing public switch name and YAML ID.
+  - platform: template
+    name: Fireplace
+    id: ${device_id}_relay
+    icon: mdi:fireplace
+    restore_mode: ALWAYS_OFF
+    optimistic: false
+    lambda: return id(${device_id}_relay_gpio).state;
+    turn_on_action:
+      - script.execute:
+          id: ${device_id}_control
+          event: start
+    turn_off_action:
+      - script.execute:
+          id: ${device_id}_control
+          event: stop
+
+  - platform: template
+    name: Control Lock
+    id: ${device_id}_control_lock
+    icon: mdi:lock
+    restore_mode: ALWAYS_ON
+    optimistic: false
+    lambda: return id(${device_id}_locked);
+    turn_on_action:
+      - script.execute:
+          id: ${device_id}_control
+          event: lock
+    turn_off_action:
+      - script.execute:
+          id: ${device_id}_control
+          event: unlock
+
+select:
+  - platform: template
+    name: Session Duration
+    id: ${device_id}_duration
+    icon: mdi:timer-outline
+    options: ["15 min", "30 min", "45 min", "60 min"]
+    initial_option: "30 min"
+    optimistic: false
+    restore_value: false
+    set_action:
+      - lambda: |-
+          if (!id(${device_id}_ready) || id(${device_id}_session_active) ||
+              id(${device_id}_relay_gpio).state)
+            return;
+          if (x == "15 min") id(${device_id}_selected_minutes) = 15;
+          else if (x == "30 min") id(${device_id}_selected_minutes) = 30;
+          else if (x == "45 min") id(${device_id}_selected_minutes) = 45;
+          else if (x == "60 min") id(${device_id}_selected_minutes) = 60;
+          id(${device_id}_control).execute("tick");
+
+binary_sensor:
+  - platform: template
+    name: HA Connection Healthy
+    id: ${device_id}_ha_healthy
+    device_class: connectivity
+    entity_category: diagnostic
+
+sensor:
+  - platform: template
+    name: Current Session Runtime
+    id: ${device_id}_session_runtime
+    unit_of_measurement: min
+    accuracy_decimals: 0
+    device_class: duration
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    name: Remaining Runtime
+    id: ${device_id}_remaining_runtime
+    unit_of_measurement: min
+    accuracy_decimals: 0
+    device_class: duration
+    state_class: measurement
+    update_interval: never
+  - platform: template
+    name: Runtime Today
+    id: ${device_id}_runtime_today
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    device_class: duration
+    state_class: total
+    update_interval: never
+  - platform: template
+    name: Lifetime Runtime
+    id: ${device_id}_runtime_lifetime
+    unit_of_measurement: h
+    accuracy_decimals: 2
+    device_class: duration
+    state_class: total
+    update_interval: never
+  - platform: wifi_signal
+    name: Wi-Fi Signal
+    id: ${device_id}_wifi_signal
+    update_interval: 60s
+    entity_category: diagnostic
+  - platform: debug
+    free:
+      name: Free Heap
+      id: ${device_id}_free_heap
+
+debug:
+  update_interval: 60s
+
+text_sensor:
+  - platform: debug
+    reset_reason:
+      name: Reset Reason
+      id: ${device_id}_reset_reason
+  - platform: template
+    name: Operating Status
+    id: ${device_id}_operating_status
+    update_interval: never
+  - platform: template
+    name: Last Shutdown Reason
+    id: ${device_id}_shutdown_reason
+    update_interval: never
+  - platform: homeassistant
+    id: ${device_id}_ha_heartbeat
+    entity_id: ${ha_heartbeat_entity}
+    internal: true
+    on_value:
+      - lambda: |-
+          // Accept only a fresh, increasing decimal HA epoch. Restored or
+          // duplicate states must never restart the monotonic watchdog.
+          int64_t epoch = 0;
+          bool valid = !x.empty() && x.size() <= 10;
+          for (char ch : x) {
+            if (ch < '0' || ch > '9') {
+              valid = false;
+              break;
+            }
+            epoch = epoch * 10 + (ch - '0');
+          }
+          const auto clock = id(homeassistant_time).now();
+          const int64_t age = static_cast<int64_t>(clock.timestamp) - epoch;
+          if (!valid || !clock.is_valid() || age < -2 || age >= 45 ||
+              epoch < id(${device_id}_heartbeat_epoch)) {
+            id(${device_id}_heartbeat_valid) = false;
+          } else if (epoch > id(${device_id}_heartbeat_epoch)) {
+            id(${device_id}_heartbeat_epoch) = epoch;
+            id(${device_id}_heartbeat_ms) = millis();
+            id(${device_id}_heartbeat_valid) = true;
+          }
+          id(${device_id}_control).execute("tick");
+
+interval:
+  - interval: 1s
+    then:
+      - script.execute:
+          id: ${device_id}_control
+          event: tick
+
+script:
+  - id: ${device_id}_control
+    mode: single
+    parameters:
+      event: string
+    then:
+      - lambda: |-
+          const uint32_t now = millis();
+          const bool installation_verified = ${installation_verified};
+          if (event == "boot") {
+            id(${device_id}_relay_gpio).turn_off();
+            id(${device_id}_locked) = true;
+            id(${device_id}_session_active) = false;
+            id(${device_id}_runtime_live) = id(${device_id}_runtime_saved);
+            id(${device_id}_last_accounted_ms) = now;
+            id(${device_id}_checkpoint_ms) = now;
+            id(${device_id}_ready) = true;
+            id(${device_id}_shutdown_reason).publish_state("No session since restart");
+          }
+          if (!id(${device_id}_ready)) return;
+
+          auto &runtime = id(${device_id}_runtime_live);
+          const auto clock = id(homeassistant_time).now();
+          const uint32_t delta = now - id(${device_id}_last_accounted_ms);
+          id(${device_id}_last_accounted_ms) = now;
+          if (clock.is_valid()) {
+            const uint64_t day = clock.year * 1000ULL + clock.day_of_year;
+            if (runtime[2] != day) {
+              runtime[1] = 0;
+              runtime[2] = day;
+            }
+          }
+          if (id(${device_id}_relay_gpio).state) {
+            runtime[0] += delta;
+            if (clock.is_valid()) runtime[1] += delta;
+          }
+
+          if (event == "disconnect") id(${device_id}_heartbeat_valid) = false;
+          if (event == "maintenance") id(${device_id}_maintenance) = true;
+          const int64_t age = static_cast<int64_t>(clock.timestamp) -
+                              id(${device_id}_heartbeat_epoch);
+          const bool healthy = id(${device_id}_wifi).is_connected() &&
+              id(${device_id}_api).is_connected_with_state_subscription() &&
+              clock.is_valid() && id(${device_id}_heartbeat_valid) &&
+              age >= -2 && age < 45 &&
+              uint32_t(now - id(${device_id}_heartbeat_ms)) < 45000U;
+          if (!healthy) id(${device_id}_heartbeat_valid) = false;
+          const bool permitted = installation_verified && healthy &&
+              !id(${device_id}_maintenance);
+
+          // Capture runtime and finish a session once, even if several
+          // independent stop conditions occur sequentially.
+          auto stop = [&](const char *reason, bool relock) {
+            const bool running = id(${device_id}_session_active) ||
+                                 id(${device_id}_relay_gpio).state;
+            if (id(${device_id}_relay_gpio).state)
+              id(${device_id}_relay_gpio).turn_off();
+            id(${device_id}_session_active) = false;
+            if (relock) id(${device_id}_locked) = true;
+            if (running) {
+              id(${device_id}_shutdown_reason).publish_state(reason);
+              ESP_LOGI("fireplace", "Relay OFF: %s", reason);
+            }
+          };
+
+          if (!installation_verified) stop("Installation not verified", true);
+          else if (id(${device_id}_maintenance)) stop("Maintenance or reboot", true);
+          else if (!healthy) stop("HA connection or heartbeat lost", true);
+          else if (event == "lock") stop("Control locked", true);
+          else if (event == "stop") stop("Manual OFF", false);
+          else if (id(${device_id}_locked)) stop("Control locked", true);
+          else if (id(${device_id}_relay_gpio).state && !id(${device_id}_session_active))
+            stop("Unexpected relay command", true);
+          else if (id(${device_id}_session_active) && !id(${device_id}_relay_gpio).state)
+            stop("Relay command interrupted", true);
+          else if (id(${device_id}_session_active) &&
+                   uint32_t(now - id(${device_id}_session_start)) >= id(${device_id}_session_limit))
+            stop("Session timer expired", true);
+
+          // A recovered connection never unlocks or starts the appliance.
+          if (event == "unlock" && permitted) id(${device_id}_locked) = false;
+          if (event == "start" && permitted && !id(${device_id}_locked) &&
+              !id(${device_id}_session_active) && !id(${device_id}_relay_gpio).state) {
+            const int chosen = id(${device_id}_selected_minutes);
+            if (chosen == 15 || chosen == 30 || chosen == 45 || chosen == 60) {
+              id(${device_id}_session_start) = now;
+              id(${device_id}_session_limit) = uint32_t(chosen) * 60000U;
+              id(${device_id}_session_active) = true;
+              id(${device_id}_relay_gpio).turn_on();
+              ESP_LOGI("fireplace", "Timed relay request: %d minutes", chosen);
+            }
+          }
+
+          // Deferred flash checkpoint, and best-effort normal shutdown
+          // checkpoint. The persistent record is one globals value, so a
+          // reset cannot restore a previous ON request or unlock the control.
+          if (event == "maintenance" ||
+              uint32_t(now - id(${device_id}_checkpoint_ms)) >= 300000U) {
+            id(${device_id}_runtime_saved) = runtime;
+            id(${device_id}_checkpoint_ms) = now;
+          }
+
+          auto publish_number = [](auto &entity, float value) {
+            if (!entity.has_state() ||
+                (std::isnan(value) ? !std::isnan(entity.state) : entity.state != value))
+              entity.publish_state(value);
+          };
+          auto publish_text = [](auto &entity, const char *value) {
+            if (!entity.has_state() || entity.state != value)
+              entity.publish_state(value);
+          };
+          id(${device_id}_relay).publish_state(id(${device_id}_relay_gpio).state);
+          id(${device_id}_control_lock).publish_state(id(${device_id}_locked));
+          id(${device_id}_ha_healthy).publish_state(healthy);
+          const char *duration = "30 min";
+          switch (id(${device_id}_selected_minutes)) {
+            case 15: duration = "15 min"; break;
+            case 45: duration = "45 min"; break;
+            case 60: duration = "60 min"; break;
+          }
+          if (!id(${device_id}_duration).has_state() ||
+              id(${device_id}_duration).current_option() != duration)
+            id(${device_id}_duration).publish_state(duration);
+          uint32_t elapsed = 0, remaining = 0;
+          if (id(${device_id}_session_active)) {
+            elapsed = now - id(${device_id}_session_start);
+            if (elapsed < id(${device_id}_session_limit))
+              remaining = id(${device_id}_session_limit) - elapsed;
+          }
+          publish_number(id(${device_id}_session_runtime), float(elapsed / 60000U));
+          publish_number(id(${device_id}_remaining_runtime), float((remaining + 59999U) / 60000U));
+          publish_number(id(${device_id}_runtime_today), clock.is_valid() ?
+              float(std::round(runtime[1] / 36000.0) / 100.0) : NAN);
+          publish_number(id(${device_id}_runtime_lifetime),
+              float(std::round(runtime[0] / 36000.0) / 100.0));
+
+          const char *status = !installation_verified ? "Blocked: installation not verified" :
+              id(${device_id}_maintenance) ? "Blocked: maintenance" :
+              !healthy ? "Blocked: waiting for fresh HA heartbeat" :
+              id(${device_id}_locked) ? "Locked" :
+              id(${device_id}_session_active) ? "Timed relay request active" : "Ready";
+          publish_text(id(${device_id}_operating_status), status);

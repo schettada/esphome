@@ -1,0 +1,13 @@
+# Home Assistant package, not ESPHome firmware.
+# Use a trigger-based sensor: its state must advance, not merely be available.
+template:
+  - triggers:
+      - trigger: time_pattern
+        seconds: "/15"
+      - trigger: homeassistant
+        event: start
+    sensor:
+      - name: Fireplace HA Heartbeat
+        default_entity_id: sensor.fireplace_ha_heartbeat
+        unique_id: fireplace_ha_heartbeat
+        state: "{{ as_timestamp(now()) | int }}"

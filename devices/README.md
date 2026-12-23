@@ -11,10 +11,10 @@ CI verifies configuration and firmware compilation, not installation or physical
 | [Humidifier 700](#humidifier-700) | [humidifier-700.yaml](../humidifier-700.yaml) | HUM-01–HUM-06 |
 | [Garage AIO](#garage-aio) | [aio.yaml](../aio.yaml) | AIO-01–AIO-03 |
 | [Aquasure Water Softener](#aquasure-water-softener) | [aquasure.yaml](../aquasure.yaml) | AQU-05–AQU-08 |
-| [Fireplace](#fireplace) | [fireplace.yaml](../fireplace.yaml) | FIR-01–FIR-02 |
+| [Fireplace](#fireplace) | [fireplace.yaml](../fireplace.yaml) | FIR-01–FIR-09 (hardware/HA verification pending) |
 | [Utility Meter](#utility-meter) | [utility-meter.yaml](../utility-meter.yaml) | RF-01–RF-04, UTM-01 |
 | [Utility Meter S3 Zero](#utility-meter-s3-zero) | [utility-meter-s3-zero.yaml](../utility-meter-s3-zero.yaml) | RF-01–RF-04, S3Z-01 |
-| [Shared packages / CI](#shared-packages-and-ci) | [common.yaml](../common.yaml) | SYS-01 |
+| [Shared packages / CI](#shared-packages-and-ci) | [common.yaml](../common.yaml) | SYS-01–SYS-02 |
 
 ## How to use this register
 
@@ -118,20 +118,68 @@ Validation: [host-side logic checks](../development/test_aquasure_logic.py) run 
 
 ## Fireplace
 
-Source: [fireplace.yaml](../fireplace.yaml). ESP8266 ESP-01 1 MB.
+Sources: [fireplace.yaml](../fireplace.yaml), [fireplace-package.yaml](../fireplace-package.yaml),
+[HA setup/bench checklist](../home-assistant/fireplace.md), [HA heartbeat package](../home-assistant/fireplace_heartbeat.yaml).
+ESP8266 ESP-01 1 MB; Acxico 5 V ESP-01 relay (user-provided ASIN B08PB6Q2JF).
+User reports a gas fireplace on the original wall-switch circuit, physical
+wall switch disconnected, HA-only electronic control, and independent manual
+gas shutoff. The [HHT owner manual](https://downloads.hearthnhome.com/installmanuals/2496_981-DV3732BDV4236B-owner.pdf)
+covers DV3732-B / DV3732L-B / DV4236-B with IntelliFire IPI; exact variant,
+manufacturer approval of third-party relay, physical wiring and reset behaviour
+remain unverified. Retain manufacturer safety controls. The gas isolation is
+not an independent normal ON/OFF control.
 
-### Implemented capabilities
+### Implemented in the repository (not deployed)
 
-- Fireplace GPIO relay control; ALWAYS_OFF restore mode.
-- One-hour shutoff action when switched ON.
-- Common diagnostics, restart/safe mode/factory reset.
+- Existing Fireplace public switch name and ID retained; internal GPIO0 output
+  retains existing polarity and ALWAYS_OFF restore mode. The firmware explicitly
+  blocks ON requests with `installation_verified: "false"` pending separate
+  qualified hardware approval. This software inhibit cannot guarantee the
+  pre-initialization GPIO or the physical contacts are OFF.
+- Single bounded local session with 15/30/45/60-minute duration, defaults to 30
+  on reboot. OFF cancels the session; repeated ON and duration changes while
+  active do not extend it. Timeout relocks, no automatic restart, no delayed
+  action from an earlier session.
+- HA heartbeat from a dedicated 15-second timestamp sensor, monotonic
+  and synchronized clock age below 45 seconds, at most 2 seconds future
+  skew, Wi-Fi and state-subscribed API connectivity required. Expiry, malformed
+  or stale data and loss of health request OFF and relock; recovery never
+  unlocks or resumes operation. One-second local guard; detected disconnect
+  evaluated immediately. Control Lock defaults locked, locking requests OFF,
+  and unlocking alone cannot start. All logic is software-only and the
+  heartbeat does not prove physical appliance or flame state.
+- Current/remaining session minutes, Operating Status, Last Shutdown Reason
+  (session stop since reboot), HA Connection Healthy, daily and lifetime hours
+  of commanded relay state, Wi-Fi Signal, Free Heap and Reset Reason. Runtime
+  checkpointed every five minutes (normal flush can add about a minute;
+  abrupt power loss may lose recent runtime). Daily date is America/Denver.
+- Fireplace-specific removal of web server, captive portal and fallback AP;
+  shared packages unchanged. Require native OTA encryption using the existing
+  API key; no plaintext migration exception. OTA start/reboot requests OFF and
+  maintenance inhibit. Serial recovery may be necessary. Manual, supervised
+  operation only; no automatic activation, OTA or firmware deployment.
 
-### Backlog
+### Backlog / verification
 
 | ID | Priority | Status | Improvement/acceptance criteria |
 |---|---|---|---|
-| FIR-01 | High | Open – verify | Bench-check the one-hour timeout, including manual OFF/ON cycles and reboot. Review whether old delayed actions remain pending and affect a subsequent run. Retain manufacturer safety controls; software relay state is not proof of flame status. |
-| FIR-02 | Optional | Open – proposed | Runtime/remaining-time indicator, if useful; do not expose controls that bypass the existing automatic shutoff. |
+| FIR-01 | High | Implemented – test pending on hardware | Single session guard and cancelled manual OFF/ON cycles; host logic checks passed. Validate actual timeout and boot with disconnected dummy load. |
+| FIR-02 | Medium | Implemented – verify | Bounded selectable duration, current/remaining minutes; no bypass or extension. Check HA entity presentation. |
+| FIR-03 | High | Open – verify (deployment blocker) | Qualified installer/dealer to verify approved wall-control interface, exact appliance variant, independent accessible manual OFF, original IPI safety controls, relay contact suitability/polarity/GPIO0 boot and power-outage behaviour. Do not deploy or enable installation gate until physical verification is separately approved. |
+| FIR-04 | High | Implemented – verify | Dedicated HA heartbeat + local watchdog + re-lock, no resume. Install helper and check actual HA connection/reconnection on an isolated load. |
+| FIR-05 | High | Implemented – verify | Device-specific web/captive portal/AP removal, encrypted native OTA only, maintenance lock. Verify resolved schema and actual secure recovery/serial path before installation. |
+| FIR-06 | Medium | Implemented – verify | Status and last shutdown reason (volatile); check display and shutdown transitions. |
+| FIR-07 | Medium | Implemented – verify | Wi-Fi Signal, Free Heap, Reset Reason; inspect runtime memory and recovery. |
+| FIR-08 | Medium | Implemented – verify | Software Control Lock defaults locked, locks after faults or timeout, unlock never starts. Not a physical or child-safety control. |
+| FIR-09 | Optional | Implemented – verify | Daily/lifetime commanded-runtime counters, flash checkpoint; test power interruption, midnight, reboot. Not physical flame feedback. |
+
+Validation: [mocked C++ logic checks](../development/test_fireplace_logic.py)
+passed locally for installation inhibit, boot, lock, duration, repeated ON,
+manual cycles, timer expiry, loss/replay/invalid heartbeat and invalid clock,
+network reconnect, maintenance, runtime checkpoint/restore, midnight and
+millis rollover. Staging regression tests passed. ESPHome 2026.12.2 CI
+configuration and compile verification pending for this change. HA helper
+and actual device wiring/runtime are unverified. No firmware deployed.
 
 ## Utility Meter
 
@@ -184,12 +232,13 @@ Implemented in both variant builds:
 
 ## Shared packages and CI
 
-Every current device uses [common.yaml](../common.yaml), [sensors.yaml](../sensors.yaml) and [buttons.yaml]. Shared functions: Wi-Fi and fallback AP, API/time, logger, manual OTA support, local web server, captive portal, status, uptime, network info, ESPHome version, restart/safe mode/factory reset. Device-specific API encryption is configured in every entrypoint. Garage AIO and Aquasure additionally use lights; Aquasure uses BLE proxy. [VL53L0X](../vl53l0x.yaml) is currently unreferenced.
+Every current device uses [common.yaml](../common.yaml), [sensors.yaml](../sensors.yaml) and [buttons.yaml]. Shared functions: Wi-Fi and fallback AP, API/time, logger, manual OTA support, local web server, captive portal, status, uptime, network info, ESPHome version, restart/safe mode/factory reset. Fireplace overrides the web server, captive portal and fallback AP off and requires encrypted native OTA. Device-specific API encryption is configured in every entrypoint. Garage AIO and Aquasure additionally use lights; Aquasure uses BLE proxy. [VL53L0X](../vl53l0x.yaml) is currently unreferenced.
 
 Development: [workflow and local testing instructions](../development/README.md); pinned ESPHome Docker 2026.12.2, isolated local-package resolution (both shorthand and named single-file `ref: main` / `refresh: always` mappings), dummy secrets, caching and independent builds. CI never deploys firmware. Local staging regression tests passed; repository-wide CI for the Aquasure package-reference change is pending.
 
 | ID | Priority | Status | Improvement/acceptance criteria |
 |---|---|---|---|
 | SYS-01 | Medium | Open – proposed | Review unreferenced optional packages and pin external RF component revisions for reproducible builds. Do not assume unused modules are covered by device CI. |
+| SYS-02 | High | Open – proposed | Review shared web/captive-portal/OTA authentication and recovery for other devices. Fireplace uses device-local overrides (FIR-05); no shared service changes approved. |
 
 New projects not yet represented by a root device YAML should be added here as planned projects once their scope is established; do not imply CI or deployment coverage until an entrypoint exists.

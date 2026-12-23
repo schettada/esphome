@@ -86,3 +86,11 @@ the master, HVAC conditions and humidity demand. Check that both counters
 increase only with the relay ON, stop when OFF, survive a normal reboot,
 and that the daily counter resets on the next local date while lifetime
 runtime remains unchanged.
+
+## Fireplace
+
+See [Fireplace supervised control](fireplace.md) and the
+[fireplace heartbeat helper](fireplace_heartbeat.yaml).
+The repository firmware is intentionally inhibited pending hardware approval;
+build/test only with an isolated dummy load, and do not deploy on the gas
+appliance until the prerequisites are satisfied.
