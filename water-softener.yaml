@@ -1,15 +1,39 @@
 # Aquasure HC-SR04 salt-height monitor. Calibration and refill threshold are
-# device-local, persistent Home Assistant number entities (centimeters / %).
+# device-local, persistent Home Assistant number entities (inches / %).
+# Distance preferences remain in centimeters for compatibility with existing firmware.
 esphome:
   on_boot:
     priority: -100
     then:
+      - lambda: |-
+          // The number entity names, and therefore their preference keys, are
+          // unchanged. Read the previous firmware's stored values in cm.
+          float full = 19.0f;
+          float empty = 60.0f;
+          auto full_pref = id(aquasure_full_inches).make_entity_preference<float>();
+          auto empty_pref = id(aquasure_empty_inches).make_entity_preference<float>();
+          if (full_pref.load(&full) && std::isfinite(full) && full >= 2.0f && full <= 95.0f)
+            id(aquasure_full_cm) = full;
+          if (empty_pref.load(&empty) && std::isfinite(empty) && empty >= 7.0f && empty <= 100.0f)
+            id(aquasure_empty_cm) = empty;
+      - component.update: aquasure_full_inches
+      - component.update: aquasure_empty_inches
       - lambda: id(aquasure_ready) = true;
       - script.execute: aquasure_evaluate
       - delay: 5s
       - component.update: aquasure_distance
 
 globals:
+  # Runtime calibration is in centimeters. Reuse the original number entity
+  # preference storage (cm) rather than creating new, inch-valued flash keys.
+  - id: aquasure_full_cm
+    type: float
+    restore_value: false
+    initial_value: '19.0f'
+  - id: aquasure_empty_cm
+    type: float
+    restore_value: false
+    initial_value: '60.0f'
   - id: aquasure_ready
     type: bool
     restore_value: false
@@ -42,32 +66,44 @@ globals:
 number:
   - platform: template
     name: Full Distance
-    id: aquasure_full_cm
+    id: aquasure_full_inches
     entity_category: config
-    unit_of_measurement: cm
+    unit_of_measurement: "in"
     mode: box
-    min_value: 2
-    max_value: 95
-    step: 0.5
-    optimistic: true
-    restore_value: true
-    initial_value: 19
-    on_value:
+    min_value: 0.79
+    max_value: 37.40
+    step: 0.01
+    update_interval: never
+    lambda: return std::round(id(aquasure_full_cm) / 2.54f * 100.0f) / 100.0f;
+    set_action:
+      - lambda: |-
+          if (!std::isfinite(x)) return;
+          const float cm = std::clamp(x * 2.54f, 2.0f, 95.0f);
+          static auto pref = id(aquasure_full_inches).make_entity_preference<float>();
+          if (!pref.save(&cm)) ESP_LOGW("aquasure", "Unable to save full distance");
+          id(aquasure_full_cm) = cm;
+      - component.update: aquasure_full_inches
       - script.execute: aquasure_evaluate
 
   - platform: template
     name: Empty Distance
-    id: aquasure_empty_cm
+    id: aquasure_empty_inches
     entity_category: config
-    unit_of_measurement: cm
+    unit_of_measurement: "in"
     mode: box
-    min_value: 7
-    max_value: 100
-    step: 0.5
-    optimistic: true
-    restore_value: true
-    initial_value: 60
-    on_value:
+    min_value: 2.76
+    max_value: 39.37
+    step: 0.01
+    update_interval: never
+    lambda: return std::round(id(aquasure_empty_cm) / 2.54f * 100.0f) / 100.0f;
+    set_action:
+      - lambda: |-
+          if (!std::isfinite(x)) return;
+          const float cm = std::clamp(x * 2.54f, 7.0f, 100.0f);
+          static auto pref = id(aquasure_empty_inches).make_entity_preference<float>();
+          if (!pref.save(&cm)) ESP_LOGW("aquasure", "Unable to save empty distance");
+          id(aquasure_empty_cm) = cm;
+      - component.update: aquasure_empty_inches
       - script.execute: aquasure_evaluate
 
   - platform: template
@@ -185,12 +221,12 @@ script:
     mode: restart
     then:
       - lambda: |-
-          // Template numbers publish their restored values during setup.
-          // Wait until all entities have been initialized before acting.
+          // Wait until the boot action restores calibration and all entities
+          // have initialized before evaluating any measurement or number changes.
           if (!id(aquasure_ready)) return;
 
-          const float full = id(aquasure_full_cm).state;
-          const float empty = id(aquasure_empty_cm).state;
+          const float full = id(aquasure_full_cm);
+          const float empty = id(aquasure_empty_cm);
           const float threshold = id(aquasure_low_threshold).state;
           const float distance = id(aquasure_filtered_distance).state;
           const bool calibration_ok =

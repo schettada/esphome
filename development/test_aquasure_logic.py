@@ -16,6 +16,13 @@ if not source.exists():
 config = yaml.safe_load(source.read_text())
 evaluate = config["script"][0]["then"][0]["lambda"]
 validate = config["sensor"][0]["filters"][0]["lambda"]
+restore = config["esphome"]["on_boot"]["then"][0]["lambda"]
+full_view = config["number"][0]["lambda"]
+empty_view = config["number"][1]["lambda"]
+set_full = config["number"][0]["set_action"][0]["lambda"]
+set_empty = config["number"][1]["set_action"][0]["lambda"]
+assert config["number"][0]["unit_of_measurement"] == "in"
+assert config["number"][1]["unit_of_measurement"] == "in"
 
 mock = r"""
 #include <algorithm>
@@ -25,6 +32,7 @@ mock = r"""
 #include <string>
 #include <iostream>
 #define id(x) x
+#define ESP_LOGW(...) ((void)0)
 struct Sensor {
   float state = NAN;
   void publish_state(float value) { state = value; }
@@ -53,8 +61,22 @@ bool aquasure_ready = false, aquasure_seen_valid = false,
      aquasure_low_latched = false;
 uint64_t aquasure_last_valid_ms = 0, now_ms = 0;
 uint64_t millis_64() { return now_ms; }
-Sensor aquasure_full_cm, aquasure_empty_cm, aquasure_low_threshold,
-       aquasure_filtered_distance, ultrasonic_range;
+float aquasure_full_cm = 19, aquasure_empty_cm = 60;
+Sensor aquasure_low_threshold, aquasure_filtered_distance, ultrasonic_range;
+struct Preference {
+  float *stored;
+  bool load(float *value) {
+    if (std::isnan(*stored)) return false;
+    *value = *stored;
+    return true;
+  }
+  bool save(const float *value) { *stored = *value; return true; }
+};
+struct DistanceNumber {
+  float stored = NAN;
+  template<typename T> Preference make_entity_preference() { return {&stored}; }
+};
+DistanceNumber aquasure_full_inches, aquasure_empty_inches;
 Binary aquasure_measurement_valid, aquasure_low_salt;
 Text aquasure_level_status;
 """
@@ -67,8 +89,8 @@ void sample(float cm) {
   evaluate();
 }
 void at_level(float level) {
-  sample(aquasure_empty_cm.state -
-         level * (aquasure_empty_cm.state - aquasure_full_cm.state) / 100.0f);
+  sample(aquasure_empty_cm -
+         level * (aquasure_empty_cm - aquasure_full_cm) / 100.0f);
 }
 void assert_status(const char *s, float r, float g, float b) {
   assert(aquasure_level_status.state == s);
@@ -82,8 +104,28 @@ int main() {
   assert(std::isnan(validate(1.01f)));
   assert(std::abs(validate(0.19f) - 19.0f) < 0.01f);
   assert(std::abs(validate(0.60f) - 60.0f) < 0.01f);
-  aquasure_full_cm.state = 19;
-  aquasure_empty_cm.state = 60;
+  // A fresh flash uses the measured cm defaults; existing saved values
+  // use the same preference keys and remain in cm across a firmware update.
+  restore();
+  assert(aquasure_full_cm == 19 && aquasure_empty_cm == 60);
+  assert(std::abs(full_view() - 7.48f) < .001f);
+  assert(std::abs(empty_view() - 23.62f) < .001f);
+  aquasure_full_inches.stored = 20;
+  aquasure_empty_inches.stored = 70;
+  restore();
+  assert(aquasure_full_cm == 20 && aquasure_empty_cm == 70);
+  assert(std::abs(full_view() - 7.87f) < .001f);
+  assert(std::abs(empty_view() - 27.56f) < .001f);
+  set_full(8.0f); set_empty(24.0f);
+  assert(std::abs(aquasure_full_inches.stored - 20.32f) < .001f);
+  assert(std::abs(aquasure_empty_inches.stored - 60.96f) < .001f);
+  aquasure_full_cm = 19;
+  aquasure_empty_cm = 60;
+  restore(); // simulate reboot; persisted cm values reload
+  assert(std::abs(full_view() - 8.0f) < .001f);
+  assert(std::abs(empty_view() - 24.0f) < .001f);
+  aquasure_full_cm = 19;
+  aquasure_empty_cm = 60;
   aquasure_low_threshold.state = 15;
   evaluate(); // setup callbacks must not touch outputs
   assert(!aquasure_measurement_valid.known);
@@ -113,12 +155,12 @@ int main() {
   now_ms++; evaluate(); assert_status("Measurement stale", 0, 0, 1);
   assert(std::isnan(ultrasonic_range.state) && !aquasure_low_salt.known);
   sample(39.5f); assert(aquasure_measurement_valid.state);
-  aquasure_empty_cm.state = 20; evaluate();
+  aquasure_empty_cm = 20; evaluate();
   assert_status("Invalid calibration", 0, 0, 1);
   assert(std::isnan(ultrasonic_range.state));
-  aquasure_empty_cm.state = 70; evaluate();
+  aquasure_empty_cm = 70; evaluate();
   assert(aquasure_measurement_valid.state && ultrasonic_range.state > 50);
-  aquasure_full_cm.state = 20; aquasure_empty_cm.state = 60;
+  aquasure_full_cm = 20; aquasure_empty_cm = 60;
   at_level(30); assert(!aquasure_low_salt.state);
   aquasure_low_threshold.state = 35; evaluate();
   assert(aquasure_low_salt.state);
@@ -132,6 +174,11 @@ with tempfile.TemporaryDirectory() as directory:
     cpp = path / "aquasure.cpp"
     cpp.write_text(mock + "\nvoid evaluate() {\n" + evaluate +
                    "\n}\nfloat validate(float x) {\n" + validate +
+                   "\n}\nvoid restore() {\n" + restore +
+                   "\n}\nfloat full_view() {\n" + full_view +
+                   "\n}\nfloat empty_view() {\n" + empty_view +
+                   "\n}\nvoid set_full(float x) {\n" + set_full +
+                   "\n}\nvoid set_empty(float x) {\n" + set_empty +
                    "\n}\n" + tests)
     exe = path / "aquasure"
     subprocess.run(["g++", "-std=c++17", "-Wall", "-Wextra", "-Werror",
