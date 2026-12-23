@@ -178,7 +178,7 @@ passed locally for installation inhibit, boot, lock, duration, repeated ON,
 manual cycles, timer expiry, loss/replay/invalid heartbeat and invalid clock,
 network reconnect, maintenance, runtime checkpoint/restore, midnight and
 millis rollover. Staging regression tests passed. ESPHome 2026.12.2 CI
-configuration and compile verification pending for this change. HA helper
+configuration validation passed in [first run](https://github.com/schettada/esphome/actions/runs/51229671783); compile failed on ESPHome's bare entity ID pointer semantics in two publish helpers. Corrected the helpers and host mocks; rerun pending. HA helper
 and actual device wiring/runtime are unverified. No firmware deployed.
 
 ## Utility Meter

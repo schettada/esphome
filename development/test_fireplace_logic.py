@@ -5,6 +5,7 @@ Requires PyYAML and a C++17 compiler. No ESPHome hardware, network or secrets.
 This models command state, not contact behaviour, gas flow or flame.
 """
 from pathlib import Path
+import re
 import subprocess
 import tempfile
 import textwrap
@@ -32,6 +33,9 @@ def replace_subs(source):
 
 
 control = replace_subs(config["script"][0]["then"][0]["lambda"])
+# ESPHome codegen passes a bare component id() as a pointer, while id().member
+# is translated to pointer-member access. Model bare IDs in the publishing helpers.
+control = re.sub(r"(publish_(?:number|text)\()id\(", r"\1&id(", control)
 heartbeat = replace_subs(config["text_sensor"][-1]["on_value"][0]["lambda"])
 duration = replace_subs(config["select"][0]["set_action"][0]["lambda"])
 

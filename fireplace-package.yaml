@@ -342,14 +342,14 @@ script:
             id(${device_id}_checkpoint_ms) = now;
           }
 
-          auto publish_number = [](auto &entity, float value) {
-            if (!entity.has_state() ||
-                (std::isnan(value) ? !std::isnan(entity.state) : entity.state != value))
-              entity.publish_state(value);
+          auto publish_number = [](auto *entity, float value) {
+            if (!entity->has_state() ||
+                (std::isnan(value) ? !std::isnan(entity->state) : entity->state != value))
+              entity->publish_state(value);
           };
-          auto publish_text = [](auto &entity, const char *value) {
-            if (!entity.has_state() || entity.state != value)
-              entity.publish_state(value);
+          auto publish_text = [](auto *entity, const char *value) {
+            if (!entity->has_state() || entity->state != value)
+              entity->publish_state(value);
           };
           id(${device_id}_relay).publish_state(id(${device_id}_relay_gpio).state);
           id(${device_id}_control_lock).publish_state(id(${device_id}_locked));
