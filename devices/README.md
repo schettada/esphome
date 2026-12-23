@@ -1,7 +1,7 @@
 # Device register and improvement backlog
 
 Last baseline review: 2026-12-22 — source commit [53a8615](https://github.com/schettada/esphome/commit/53a86159709a44694c75d66d127833b84f47f4a7).
-Latest verified baseline: [ESPHome 2026.12.2 CI, all six devices passed](https://github.com/schettada/esphome/actions/runs/51176577556) at [f2f8cfa](https://github.com/schettada/esphome/commit/f2f8cfa400dcbe5dbffd3a3eba6c9fb95e458d7f).
+Latest verified baseline: [ESPHome 2026.12.2 CI, all six devices passed](https://github.com/schettada/esphome/actions/runs/51210206286) at [9835078](https://github.com/schettada/esphome/commit/9835078a6a5c08816f3924cd57ea3c1ddfa81583).
 CI verifies configuration and firmware compilation, not installation or physical operation. Installed firmware and hardware status are not independently verified.
 
 ## Quick index
@@ -99,7 +99,7 @@ Repository implementation [f2f8cfa](https://github.com/schettada/esphome/commit/
 
 | ID | Status | Implementation/evidence and remaining verification |
 |---|---|---|
-| AQU-01 | Done – repo/CI | Persistent HA Full Distance / Empty Distance calibration, measured endpoints confirmed by user, raw distance and invalid-pair protection; mocked calculation passed. Inch-display refinement implemented with same cm preference keys; host-side conversion/restore/re-save tests passed; new CI pending. Verify calibration values and unchanged level after manual update, then edit in inches and reboot to verify persistence. |
+| AQU-01 | Done – repo/CI | Persistent HA Full Distance / Empty Distance calibration, measured endpoints confirmed by user, raw distance and invalid-pair protection; mocked calculation passed. Inch-display refinement [9835078](https://github.com/schettada/esphome/commit/9835078a6a5c08816f3924cd57ea3c1ddfa81583) with same cm preference keys; host-side conversion/restore/re-save checks and [all six device CI builds](https://github.com/schettada/esphome/actions/runs/51210206286) passed. Verify calibration values and unchanged level after manual update, then edit in inches and reboot to verify persistence. |
 | AQU-02 | Done – repo/CI | Configurable Low Salt Threshold, low-salt binary alert and 5-point hysteresis; mocked threshold/hysteresis passed. Verify alert transitions in HA. |
 | AQU-03 | Done – repo/CI | Five-minute publication, invalid/stale handling, gap-free LED evaluation, 1.2 m echo timeout and geometry check; mocked boot, raw-distance, invalid, stale and recovery cases passed. Verify actual echo reliability and LED behavior. |
 | AQU-04 | Done – repo/CI | Measure Now button for calibration; compile passed. Verify physical measurement and HA update. |
